@@ -1,0 +1,12 @@
+[Unit]
+Description=Software TPM 2.0 for TrustFleet (container/on-prem stand-in)
+After=network.target
+
+[Service]
+Type=simple
+ExecStartPre=/bin/mkdir -p /var/lib/trustfleet/tpm
+ExecStart=/usr/bin/swtpm socket --tpm2 --tpmstate dir=/var/lib/trustfleet/tpm --ctrl type=tcp,port=2322 --server type=tcp,port=2321 --flags not-need-init,startup-clear
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,6 @@
+repo_root: "{{ playbook_dir | dirname }}"
+control_plane_url: "https://edge:8443"
+ca_url: "https://edge:8443"
+node_role: worker
+renew_before_seconds: 21600
+measurements_source: "{{ repo_root }}/measurements/clean.txt"

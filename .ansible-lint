@@ -1,0 +1,9 @@
+profile: production
+exclude_paths:
+  - .venv
+  - .ansible
+  - pki/state
+  - terraform
+  - agent/target
+  - runtime
+  - docs

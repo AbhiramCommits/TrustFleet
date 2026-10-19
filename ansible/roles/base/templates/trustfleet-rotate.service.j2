@@ -1,0 +1,9 @@
+[Unit]
+Description=TrustFleet certificate rotation check
+Requires=trustfleet-enroll.service
+After=trustfleet-enroll.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/bin/trustfleet-enroll.py --config /etc/trustfleet/node.json --rotate
+TimeoutStartSec=300

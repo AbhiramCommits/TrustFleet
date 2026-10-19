@@ -1,0 +1,15 @@
+[Unit]
+Description=TrustFleet mTLS node agent
+Requires=trustfleet-enroll.service
+After=trustfleet-enroll.service network.target
+Wants=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/trustfleet-agent --config /etc/trustfleet/agent.json
+Restart=on-failure
+RestartSec=5
+User=root
+
+[Install]
+WantedBy=multi-user.target

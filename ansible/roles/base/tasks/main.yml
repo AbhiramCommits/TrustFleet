@@ -1,5 +1,88 @@
 ---
-# Base role: implemented in step 4.
-- name: Placeholder
-  ansible.builtin.debug:
-    msg: base role placeholder
+- name: Ensure trustfleet group exists
+  ansible.builtin.group:
+    name: trustfleet
+    system: true
+    state: present
+
+- name: Ensure trustfleet service user exists
+  ansible.builtin.user:
+    name: trustfleet
+    group: trustfleet
+    shell: /bin/bash
+    system: true
+    create_home: true
+    state: present
+
+- name: Ensure TrustFleet directories exist
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: /etc/trustfleet, mode: "0750" }
+    - { path: /var/lib/trustfleet, mode: "0750" }
+    - { path: /var/lib/trustfleet/pki, mode: "0700" }
+    - { path: /var/lib/trustfleet/tpm, mode: "0700" }
+
+- name: Ensure sshd configuration directory exists
+  ansible.builtin.file:
+    path: /etc/ssh
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Harden sshd
+  ansible.builtin.template:
+    src: sshd_config.j2
+    dest: /etc/ssh/sshd_config
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Ensure journald drop-in directory exists
+  ansible.builtin.file:
+    path: /etc/systemd/journald.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Configure persistent, bounded journald
+  ansible.builtin.template:
+    src: journald.conf.j2
+    dest: /etc/systemd/journald.conf.d/99-trustfleet.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd
+
+- name: Install certificate rotation service
+  ansible.builtin.template:
+    src: trustfleet-rotate.service.j2
+    dest: /etc/systemd/system/trustfleet-rotate.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd
+
+- name: Install certificate rotation timer
+  ansible.builtin.template:
+    src: trustfleet-rotate.timer.j2
+    dest: /etc/systemd/system/trustfleet-rotate.timer
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd
+
+- name: Apply pending systemd reloads before enabling units
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable and start the certificate rotation timer
+  ansible.builtin.systemd_service:
+    name: trustfleet-rotate.timer
+    enabled: true
+    state: started

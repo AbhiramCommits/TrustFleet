@@ -1,0 +1,11 @@
+TrustFleet Kickstart validation (2026-10-19T20:48:46Z)
+Tool: usage: ksvalidator [options] ksfile [ksfile...] / pykickstart 3.78
+
+$ .venv/bin/python scripts/render_kickstart.py
+/Users/abhiramkasireddi/TrustFleet/runtime/onprem/kickstart-validation.ks
+
+$ .venv/bin/ksvalidator -v F40 runtime/onprem/kickstart-validation.ks
+
+Checking kickstart file runtime/onprem/kickstart-validation.ks
+
+exit code: 0

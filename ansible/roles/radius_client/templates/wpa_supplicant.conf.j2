@@ -1,0 +1,11 @@
+network={
+    ssid="trustfleet"
+    key_mgmt=WPA-EAP
+    eap=TLS
+    identity="{{ inventory_hostname }}"
+    anonymous_identity="anonymous"
+    ca_cert="/etc/trustfleet/ca.crt"
+    client_cert="/var/lib/trustfleet/pki/node.crt"
+    private_key="/var/lib/trustfleet/pki/node.key"
+    private_key_passwd=""
+}

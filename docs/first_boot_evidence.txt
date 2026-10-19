@@ -1,0 +1,44 @@
+TrustFleet first-boot evidence (captured 2026-10-19T20:47:59Z)
+
+=== trustfleet-node-ubuntu ===
+● trustfleet-enroll.service - TrustFleet first-boot TPM2 attested enrollment
+     Loaded: loaded (/etc/systemd/system/trustfleet-enroll.service; enabled; preset: enabled)
+     Active: active (exited) since Mon 2026-10-19 20:46:08 UTC; 1min 50s ago
+   Main PID: 331 (code=exited, status=0/SUCCESS)
+        CPU: 1.577s
+
+Oct 19 20:46:06 trustfleet-node-ubuntu systemd[1]: Starting trustfleet-enroll.service - TrustFleet first-boot TPM2 attested enrollment...
+Oct 19 20:46:07 trustfleet-node-ubuntu python3[331]: {"event": "pcr_extended", "measurements": "/etc/trustfleet/measurements.txt", "pcrs": {"0": "1e705ab883109837e1620b43022ac02d262a72daee469645724f51ee0e7d56e7", "1": "3c54482c845c4372f9d5c3b21f0c441f8d92242027662ff97da5fa80fc3a87e2", "4": "a2509e436976e6fed6b13893d172e3bb8855e3fa8c172c94c4980c5d4c127bd9", "7": "056868499958370fc7545005accdcaddb1d8cf8656f532dc99469a9e00238497"}}
+{
+  "node_id": "trustfleet-node-ubuntu",
+  "status": "ISSUED",
+  "serial": "2D9EC6967EDFE9603B238812D2EF521E6362552C",
+  "not_after": 1792529168,
+
+=== trustfleet-node-fedora ===
+● trustfleet-enroll.service - TrustFleet first-boot TPM2 attested enrollment
+     Loaded: loaded (/etc/systemd/system/trustfleet-enroll.service; enabled; preset: disabled)
+    Drop-In: /usr/lib/systemd/system/service.d
+             └─10-timeout-abort.conf
+     Active: active (exited) since Mon 2026-10-19 20:41:16 UTC; 6min ago
+   Main PID: 214 (code=exited, status=0/SUCCESS)
+        CPU: 317ms
+
+{
+  "node_id": "trustfleet-node-fedora",
+  "status": "ISSUED",
+  "serial": "42969C6151FB7514CC3642CF778D45F4C0B3CC1F",
+  "not_after": 1792528918,
+
+=== Ubuntu cloud-init status ===
+status: done
+extended_status: degraded done
+boot_status_code: enabled-by-generator
+last_update: Sun, 04 Jan 1970 03:33:47 +0000
+detail: DataSourceNoCloud [seed=/var/lib/cloud/seed/nocloud]
+errors: []
+recoverable_errors:
+WARNING:
+
+=== Fedora Kickstart %post status ===
+exit=0

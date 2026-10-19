@@ -84,6 +84,7 @@ cat > /etc/systemd/system/trustfleet-enroll.service <<'TF_ENROLL_UNIT'
 Description=TrustFleet first-boot TPM2 attested enrollment
 Wants=network.target swtpm-trustfleet.service
 After=network.target swtpm-trustfleet.service
+Before=trustfleet-agent.service
 ConditionPathExists=!/var/lib/trustfleet/enrolled
 
 [Service]

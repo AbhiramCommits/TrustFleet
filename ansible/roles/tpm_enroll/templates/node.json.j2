@@ -1,0 +1,14 @@
+{{ {
+  "node_id": inventory_hostname,
+  "node_role": node_role,
+  "control_plane_url": control_plane_url,
+  "ca_url": ca_url,
+  "ca_cert": "/etc/trustfleet/ca.crt",
+  "measurements_file": "/etc/trustfleet/measurements.txt",
+  "expected_pcrs": lookup('file', repo_root + '/docs/golden_pcrs.json') | from_json,
+  "tpm_state_dir": "/var/lib/trustfleet/tpm",
+  "pki_dir": "/var/lib/trustfleet/pki",
+  "swtpm_port": 2321,
+  "swtpm_ctrl_port": 2322,
+  "renew_before_seconds": renew_before_seconds
+} | to_nice_json }}

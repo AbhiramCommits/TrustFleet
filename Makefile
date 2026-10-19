@@ -5,13 +5,14 @@ RUFF := .venv/bin/ruff
 PYTEST := .venv/bin/pytest
 ANSIBLE := .venv/bin/ansible-playbook
 
-.PHONY: setup versions fmt lint test tf up down e2e bench ci clean
+.PHONY: setup versions fmt lint test ks-validate tf up down e2e bench ci clean
 
 setup:
 	python3.11 -m venv .venv
 	$(PIP) install --quiet --upgrade pip
 	$(PIP) install --quiet -e ".[dev]"
 	$(ANSIBLE) --version | head -1
+	.venv/bin/ansible-galaxy collection install -r ansible/requirements.yml
 
 versions:
 	@echo "terraform $$(terraform --version | head -1 | awk '{print $$2}')"
@@ -25,9 +26,15 @@ fmt:
 	cd agent && cargo fmt
 
 lint:
-	$(RUFF) check control_plane bench tests node_bootstrap
+	$(RUFF) check control_plane bench tests node_bootstrap scripts
+	.venv/bin/ansible-lint ansible/site.yml
 	terraform fmt -check -recursive terraform
+	$(MAKE) ks-validate
 	cd agent && cargo clippy --all-targets -- -D warnings
+
+ks-validate:
+	$(PY) scripts/render_kickstart.py
+	.venv/bin/ksvalidator -v F40 runtime/onprem/kickstart-validation.ks
 
 test:
 	$(PYTEST) -m "not integration"

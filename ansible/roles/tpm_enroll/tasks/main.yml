@@ -1,5 +1,99 @@
 ---
-# TPM enrollment role: implemented in step 4.
-- name: Placeholder
-  ansible.builtin.debug:
-    msg: tpm_enroll role placeholder
+- name: Check that the offline root CA exists on the controller
+  ansible.builtin.stat:
+    path: "{{ repo_root }}/pki/state/offline/root.crt"
+  delegate_to: localhost
+  become: false
+  register: trustfleet_root_ca
+
+- name: Require a bootstrapped PKI
+  ansible.builtin.assert:
+    that:
+      - trustfleet_root_ca.stat.exists
+    fail_msg: "Run `make pki` (or `make up`) before converging nodes."
+
+- name: Install the enrollment client
+  ansible.builtin.copy:
+    src: "{{ repo_root }}/node_bootstrap/enroll.py"
+    dest: /usr/local/bin/trustfleet-enroll.py
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the golden PCR policy
+  ansible.builtin.copy:
+    src: "{{ repo_root }}/docs/golden_pcrs.json"
+    dest: /etc/trustfleet/golden_pcrs.json
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Install boot measurements
+  ansible.builtin.copy:
+    src: "{{ measurements_source }}"
+    dest: /etc/trustfleet/measurements.txt
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Install the TrustFleet root CA trust anchor
+  ansible.builtin.copy:
+    src: "{{ repo_root }}/pki/state/offline/root.crt"
+    dest: /etc/trustfleet/ca.crt
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Write node identity configuration
+  ansible.builtin.template:
+    src: node.json.j2
+    dest: /etc/trustfleet/node.json
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Install the software TPM unit
+  ansible.builtin.template:
+    src: swtpm-trustfleet.service.j2
+    dest: /etc/systemd/system/swtpm-trustfleet.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd
+
+- name: Install the first-boot enrollment unit
+  ansible.builtin.template:
+    src: trustfleet-enroll.service.j2
+    dest: /etc/systemd/system/trustfleet-enroll.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd
+
+- name: Install the mTLS agent unit
+  ansible.builtin.template:
+    src: trustfleet-agent.service.j2
+    dest: /etc/systemd/system/trustfleet-agent.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd
+
+- name: Apply pending systemd reloads before enabling units
+  ansible.builtin.meta: flush_handlers
+
+- name: Ensure the software TPM is running
+  ansible.builtin.systemd_service:
+    name: swtpm-trustfleet.service
+    enabled: true
+    state: started
+
+- name: Enable the first-boot enrollment unit without re-running it
+  ansible.builtin.systemd_service:
+    name: trustfleet-enroll.service
+    enabled: true
+
+- name: Enable the mTLS agent unit
+  ansible.builtin.systemd_service:
+    name: trustfleet-agent.service
+    enabled: true

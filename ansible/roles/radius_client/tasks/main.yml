@@ -1,5 +1,28 @@
 ---
-# RADIUS client role: implemented in step 4.
-- name: Placeholder
+- name: Check whether this node already has an issued leaf certificate
+  ansible.builtin.stat:
+    path: /var/lib/trustfleet/pki/node.crt
+  register: trustfleet_leaf
+
+- name: Ensure wpa_supplicant configuration directory exists
+  ansible.builtin.file:
+    path: /etc/wpa_supplicant
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: trustfleet_leaf.stat.exists
+
+- name: Configure EAP-TLS 802.1X admission with the attested leaf
+  ansible.builtin.template:
+    src: wpa_supplicant.conf.j2
+    dest: /etc/wpa_supplicant/wpa_supplicant.conf
+    owner: root
+    group: root
+    mode: "0600"
+  when: trustfleet_leaf.stat.exists
+
+- name: Report nodes that have not enrolled yet
   ansible.builtin.debug:
-    msg: radius_client role placeholder
+    msg: "No leaf certificate at /var/lib/trustfleet/pki/node.crt; run trustfleet-enroll first."
+  when: not trustfleet_leaf.stat.exists

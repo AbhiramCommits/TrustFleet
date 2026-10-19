@@ -1,0 +1,14 @@
+# Dynamic inventory for the AWS half of the fleet. Kept separate from the
+# default docker inventory so `ansible-playbook` works with no AWS credentials.
+# Usage: ansible-inventory -i inventory/aws_ec2.yml --graph
+plugin: amazon.aws.aws_ec2
+regions:
+  - us-east-1
+filters:
+  tag:project: trustfleet
+  instance-state-name: running
+keyed_groups:
+  - key: tags.Role
+    prefix: role
+compose:
+  ansible_host: private_ip_address
