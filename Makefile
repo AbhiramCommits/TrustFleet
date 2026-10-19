@@ -32,8 +32,21 @@ lint:
 test:
 	$(PYTEST) -m "not integration"
 
+TF_DIRS := terraform terraform/modules/network terraform/modules/node terraform/modules/ca_host terraform/modules/onprem_target terraform/envs/dev terraform/envs/onprem
+
 tf:
-	@echo "terraform target lands in step 2"
+	terraform fmt -check -recursive terraform
+	@for d in $(TF_DIRS); do \
+		echo "== init/validate $$d"; \
+		terraform -chdir=$$d init -backend=false -input=false >/dev/null || exit 1; \
+		terraform -chdir=$$d validate || exit 1; \
+	done
+	terraform -chdir=terraform test
+
+tf-onprem-apply:
+	mkdir -p runtime/onprem
+	terraform -chdir=terraform/envs/onprem init -input=false
+	terraform -chdir=terraform/envs/onprem apply -auto-approve
 
 up:
 	docker compose up -d --build

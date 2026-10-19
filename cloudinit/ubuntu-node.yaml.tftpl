@@ -1,2 +1,150 @@
 #cloud-config
-# Rendered by Terraform for Ubuntu 24.04 nodes. Implemented in step 4.
+# TrustFleet first-boot provisioning for Ubuntu 24.04.
+# Rendered by Terraform modules/node and modules/onprem_target from the same file.
+hostname: ${node_id}
+fqdn: ${node_id}.fleet.local
+manage_etc_hosts: false
+preserve_hostname: true
+
+package_update: true
+packages:
+  - ca-certificates
+  - curl
+  - jq
+  - openssl
+  - python3
+  - swtpm
+  - swtpm-tools
+  - tpm2-tools
+
+write_files:
+  - path: /etc/trustfleet/node.json
+    owner: root:root
+    permissions: '0600'
+    content: |
+      {
+        "node_id": "${node_id}",
+        "node_role": "${node_role}",
+        "control_plane_url": "${control_plane_url}",
+        "ca_url": "${ca_url}",
+        "expected_pcrs": ${expected_pcrs_json},
+        "tpm_state_dir": "/var/lib/trustfleet/tpm",
+        "pki_dir": "/var/lib/trustfleet/pki",
+        "swtpm_port": 2321,
+        "swtpm_ctrl_port": 2322
+      }
+
+  - path: /etc/trustfleet/golden_pcrs.json
+    owner: root:root
+    permissions: '0644'
+    content: |
+      ${indent(6, expected_pcrs_json)}
+
+  - path: /etc/trustfleet/measurements.txt
+    owner: root:root
+    permissions: '0600'
+    content: |
+      ${indent(6, measurements)}
+
+  - path: /usr/local/bin/trustfleet-enroll.py
+    owner: root:root
+    permissions: '0755'
+    content: |
+      ${indent(6, enroll_script)}
+
+  - path: /etc/systemd/system/swtpm-trustfleet.service
+    owner: root:root
+    permissions: '0644'
+    content: |
+      [Unit]
+      Description=Software TPM 2.0 for TrustFleet (container/on-prem stand-in)
+      After=network.target
+
+      [Service]
+      Type=simple
+      ExecStartPre=/bin/mkdir -p /var/lib/trustfleet/tpm
+      ExecStart=/usr/bin/swtpm socket --tpm2 --tpmstate dir=/var/lib/trustfleet/tpm \
+        --ctrl type=tcp,port=2322 --server type=tcp,port=2321 \
+        --flags not-need-init,startup-clear
+      Restart=on-failure
+
+      [Install]
+      WantedBy=multi-user.target
+
+  - path: /etc/systemd/system/trustfleet-enroll.service
+    owner: root:root
+    permissions: '0644'
+    content: |
+      [Unit]
+      Description=TrustFleet first-boot TPM2 attested enrollment
+      Wants=network.target swtpm-trustfleet.service
+      After=network.target swtpm-trustfleet.service
+      ConditionPathExists=!/var/lib/trustfleet/enrolled
+
+      [Service]
+      Type=oneshot
+      RemainAfterExit=yes
+      ExecStart=/usr/bin/python3 /usr/local/bin/trustfleet-enroll.py --config /etc/trustfleet/node.json
+      TimeoutStartSec=300
+
+      [Install]
+      WantedBy=multi-user.target
+
+  - path: /etc/systemd/system/trustfleet-agent.service
+    owner: root:root
+    permissions: '0644'
+    content: |
+      [Unit]
+      Description=TrustFleet mTLS node agent
+      Requires=trustfleet-enroll.service
+      After=trustfleet-enroll.service network.target
+      Wants=network.target
+
+      [Service]
+      Type=simple
+      ExecStart=${agent_binary_path} --config /etc/trustfleet/agent.json
+      Restart=on-failure
+      RestartSec=5
+      User=root
+
+      [Install]
+      WantedBy=multi-user.target
+
+  - path: /etc/systemd/system/trustfleet-rotate.service
+    owner: root:root
+    permissions: '0644'
+    content: |
+      [Unit]
+      Description=TrustFleet certificate rotation check
+      Requires=trustfleet-enroll.service
+
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/bin/python3 /usr/local/bin/trustfleet-enroll.py \
+        --config /etc/trustfleet/node.json --rotate
+      TimeoutStartSec=300
+
+  - path: /etc/systemd/system/trustfleet-rotate.timer
+    owner: root:root
+    permissions: '0644'
+    content: |
+      [Unit]
+      Description=Check TrustFleet certificate renew window hourly
+
+      [Timer]
+      OnBootSec=30min
+      OnUnitActiveSec=1h
+      Persistent=true
+
+      [Install]
+      WantedBy=timers.target
+
+runcmd:
+  - [systemctl, daemon-reload]
+  - [systemctl, enable, swtpm-trustfleet.service]
+  - [systemctl, start, swtpm-trustfleet.service]
+  - [systemctl, enable, trustfleet-agent.service]
+  - [systemctl, enable, --now, trustfleet-enroll.service]
+  - [systemctl, enable, --now, trustfleet-rotate.timer]
+
+final_message: "TrustFleet node ${node_id} first boot complete"

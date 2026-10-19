@@ -1,1 +1,137 @@
-# Kickstart for Fedora 40 nodes. Rendered by Terraform. Implemented in step 4.
+#version=RHEL
+# TrustFleet first-boot provisioning for Fedora 40.
+# Rendered by Terraform modules/onprem_target from the same file used for bare metal.
+text
+lang en_US.UTF-8
+keyboard us
+timezone UTC --utc
+rootpw --lock
+network --bootproto=dhcp --device=link --activate
+selinux --enforcing
+firewall --enabled --service=ssh
+services --enabled=sshd,swtpm-trustfleet.service
+bootloader --location=mbr --append="console=ttyS0,115200n8 ima_policy=tcb ima_appraise=fix tpm_tis.interrupts=0"
+zerombr
+clearpart --all --initlabel
+part / --fstype=xfs --size=4096 --grow
+reboot --eject
+
+%packages
+@^minimal-environment
+openssl
+python3
+swtpm
+swtpm-tools
+tpm2-tools
+wpa_supplicant
+%end
+
+%post --erroronfail --log=/var/log/trustfleet-ks-post.log
+set -eu
+install -d -m 0700 /etc/trustfleet /var/lib/trustfleet/tpm /var/lib/trustfleet/pki
+
+cat > /etc/trustfleet/node.json <<'TF_NODE_JSON'
+{
+  "node_id": "${node_id}",
+  "node_role": "${node_role}",
+  "control_plane_url": "${control_plane_url}",
+  "ca_url": "${ca_url}",
+  "expected_pcrs": ${expected_pcrs_json},
+  "tpm_state_dir": "/var/lib/trustfleet/tpm",
+  "pki_dir": "/var/lib/trustfleet/pki",
+  "swtpm_port": 2321,
+  "swtpm_ctrl_port": 2322
+}
+TF_NODE_JSON
+chmod 0600 /etc/trustfleet/node.json
+
+cat > /etc/trustfleet/golden_pcrs.json <<'TF_GOLDEN_JSON'
+${expected_pcrs_json}
+TF_GOLDEN_JSON
+
+cat > /etc/trustfleet/measurements.txt <<'TF_MEASUREMENTS'
+${measurements}
+TF_MEASUREMENTS
+
+cat > /usr/local/bin/trustfleet-enroll.py <<'TF_ENROLL_SCRIPT'
+${enroll_script}
+TF_ENROLL_SCRIPT
+chmod 0755 /usr/local/bin/trustfleet-enroll.py
+
+cat > /etc/systemd/system/swtpm-trustfleet.service <<'TF_SWTPM_UNIT'
+[Unit]
+Description=Software TPM 2.0 for TrustFleet (container/on-prem stand-in)
+After=network.target
+
+[Service]
+Type=simple
+ExecStartPre=/bin/mkdir -p /var/lib/trustfleet/tpm
+ExecStart=/usr/bin/swtpm socket --tpm2 --tpmstate dir=/var/lib/trustfleet/tpm --ctrl type=tcp,port=2322 --server type=tcp,port=2321 --flags not-need-init,startup-clear
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+TF_SWTPM_UNIT
+
+cat > /etc/systemd/system/trustfleet-enroll.service <<'TF_ENROLL_UNIT'
+[Unit]
+Description=TrustFleet first-boot TPM2 attested enrollment
+Wants=network.target swtpm-trustfleet.service
+After=network.target swtpm-trustfleet.service
+ConditionPathExists=!/var/lib/trustfleet/enrolled
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/python3 /usr/local/bin/trustfleet-enroll.py --config /etc/trustfleet/node.json
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target
+TF_ENROLL_UNIT
+
+cat > /etc/systemd/system/trustfleet-agent.service <<'TF_AGENT_UNIT'
+[Unit]
+Description=TrustFleet mTLS node agent
+Requires=trustfleet-enroll.service
+After=trustfleet-enroll.service network.target
+
+[Service]
+Type=simple
+ExecStart=${agent_binary_path} --config /etc/trustfleet/agent.json
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+TF_AGENT_UNIT
+
+cat > /etc/systemd/system/trustfleet-rotate.service <<'TF_ROTATE_UNIT'
+[Unit]
+Description=TrustFleet certificate rotation check
+Requires=trustfleet-enroll.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/bin/trustfleet-enroll.py --config /etc/trustfleet/node.json --rotate
+TimeoutStartSec=300
+TF_ROTATE_UNIT
+
+cat > /etc/systemd/system/trustfleet-rotate.timer <<'TF_ROTATE_TIMER'
+[Unit]
+Description=Check TrustFleet certificate renew window hourly
+
+[Timer]
+OnBootSec=30min
+OnUnitActiveSec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+TF_ROTATE_TIMER
+
+systemctl daemon-reload
+systemctl enable swtpm-trustfleet.service trustfleet-agent.service trustfleet-rotate.timer
+systemctl start swtpm-trustfleet.service
+systemctl start trustfleet-enroll.service || true
+%end

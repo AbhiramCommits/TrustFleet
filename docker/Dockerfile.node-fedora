@@ -1,2 +1,36 @@
-FROM alpine:3.20.3
-CMD ["sh", "-c", "echo 'fedora node stub - implemented in step 3'; exit 0"]
+# TrustFleet Fedora 40 node: software TPM + systemd + Kickstart %post executor.
+FROM rust:1.83-bookworm AS agent-build
+WORKDIR /src
+COPY agent/ /src/
+RUN cargo build --release
+
+FROM fedora:40
+
+ENV container=docker
+
+RUN dnf -y install \
+        curl \
+        iproute \
+        openssl \
+        procps-ng \
+        python3 \
+        shadow-utils \
+        swtpm \
+        swtpm-tools \
+        systemd \
+        tpm2-tools \
+        wpa_supplicant \
+    && dnf clean all
+
+COPY docker/fedora-entrypoint.sh /usr/local/bin/trustfleet-entrypoint
+COPY node_bootstrap/ks_post.py /usr/local/bin/ks_post.py
+COPY docker/trustfleet-firstboot.service /etc/systemd/system/trustfleet-firstboot.service
+RUN chmod 0755 /usr/local/bin/trustfleet-entrypoint /usr/local/bin/ks_post.py \
+    && mkdir -p /etc/trustfleet \
+    && systemctl enable trustfleet-firstboot.service
+
+COPY --from=agent-build /src/target/release/trustfleet-agent /usr/local/bin/trustfleet-agent
+
+STOPSIGNAL SIGRTMIN+3
+ENTRYPOINT ["/usr/local/bin/trustfleet-entrypoint"]
+CMD ["/sbin/init"]

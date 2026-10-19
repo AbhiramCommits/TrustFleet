@@ -1,0 +1,13 @@
+[Unit]
+Description=TrustFleet Kickstart %post executor (container stand-in for Anaconda)
+After=network.target
+ConditionPathExists=/etc/trustfleet/node.ks
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/python3 /usr/local/bin/ks_post.py /etc/trustfleet/node.ks
+TimeoutStartSec=600
+
+[Install]
+WantedBy=multi-user.target

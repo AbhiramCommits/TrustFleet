@@ -1,2 +1,59 @@
-FROM alpine:3.20.3
-CMD ["sh", "-c", "echo 'ubuntu node stub - implemented in step 3'; exit 0"]
+# TrustFleet Ubuntu 24.04 node: software TPM + systemd + cloud-init first boot.
+FROM rust:1.83-bookworm AS agent-build
+WORKDIR /src
+COPY agent/ /src/
+RUN cargo build --release
+
+# eapol_test is not shipped in Ubuntu's wpasupplicant package; build the pinned
+# upstream tool so the 802.1x admission test is a real EAP-TLS exchange.
+FROM ubuntu:24.04 AS eapol-build
+ARG WPA_VERSION=2.11
+ARG WPA_SHA256=912ea06f74e30a8e36fbb68064d6cdff218d8d591db0fc5d75dee6c81ac7fc0a
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        build-essential curl ca-certificates libssl-dev libdbus-1-dev \
+        libnl-3-dev libnl-genl-3-dev libnl-route-3-dev \
+    && curl -fsSL "https://w1.fi/releases/wpa_supplicant-${WPA_VERSION}.tar.gz" -o /tmp/wpa.tar.gz \
+    && echo "${WPA_SHA256}  /tmp/wpa.tar.gz" | sha256sum -c - \
+    && tar -xzf /tmp/wpa.tar.gz -C /tmp \
+    && cd "/tmp/wpa_supplicant-${WPA_VERSION}/wpa_supplicant" \
+    && cp defconfig .config \
+    && sed -i "s/^#CONFIG_EAPOL_TEST/CONFIG_EAPOL_TEST/" .config \
+    && make eapol_test -j"$(nproc)"
+
+FROM ubuntu:24.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV container=docker
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        cloud-init \
+        curl \
+        dbus \
+        iproute2 \
+        jq \
+        netcat-openbsd \
+        openssl \
+        procps \
+        python3 \
+        swtpm \
+        swtpm-tools \
+        systemd \
+        systemd-sysv \
+        tpm2-tools \
+        wpasupplicant \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY docker/node-entrypoint.sh /usr/local/bin/trustfleet-entrypoint
+COPY node_bootstrap/ks_post.py /usr/local/bin/ks_post.py
+RUN chmod 0755 /usr/local/bin/trustfleet-entrypoint /usr/local/bin/ks_post.py \
+    && systemctl enable cloud-init.service cloud-config.service cloud-final.service
+
+COPY --from=agent-build /src/target/release/trustfleet-agent /usr/local/bin/trustfleet-agent
+COPY --from=eapol-build /tmp/wpa_supplicant-2.11/wpa_supplicant/eapol_test /usr/local/bin/eapol_test
+
+STOPSIGNAL SIGRTMIN+3
+ENTRYPOINT ["/usr/local/bin/trustfleet-entrypoint"]
+CMD ["/sbin/init"]
