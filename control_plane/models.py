@@ -15,7 +15,7 @@ class NonceResponse(BaseModel):
 
 
 class EnrollRequest(BaseModel):
-    node_id: str
+    node_id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{2,62}$")
     csr_pem: str
     ak_pub_pem: str
     quote_msg_b64: str
@@ -29,3 +29,14 @@ class EnrollResponse(BaseModel):
     chain_pem: str
     serial: str
     not_after: int
+
+
+class RevokeRequest(BaseModel):
+    serial: str = Field(min_length=2, max_length=64)
+    reason: str = "unspecified"
+
+
+class HeartbeatRequest(BaseModel):
+    node_id: str
+    pcr_digest: str
+    cert_serial: str

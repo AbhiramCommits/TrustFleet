@@ -20,14 +20,14 @@ module "onprem" {
   source = "../../modules/onprem_target"
 
   network_name          = "trustfleet"
-  control_plane_url     = "https://control-plane:8443"
-  ca_url                = "https://ca:8443"
+  control_plane_url     = "https://edge:8443"
+  ca_url                = "https://edge:8443"
   expected_pcrs         = jsondecode(file("${path.root}/../../../docs/golden_pcrs.json"))
   measurements_clean    = file("${path.root}/../../../measurements/clean.txt")
   measurements_tampered = file("${path.root}/../../../measurements/tampered.txt")
   enroll_script         = file("${path.root}/../../../node_bootstrap/enroll.py")
+  ca_bundle_pem         = try(file("${path.root}/../../../pki/state/offline/root.crt"), "")
   repo_root             = abspath("${path.root}/../../..")
-  image_tag             = "0.1.0"
 }
 
 output "network_name" {

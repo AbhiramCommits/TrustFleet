@@ -4,8 +4,5 @@ agent/target
 pki/state
 runtime
 terraform
-docs
-bench
-tests
 node_modules
 *.log

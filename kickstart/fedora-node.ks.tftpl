@@ -36,6 +36,8 @@ cat > /etc/trustfleet/node.json <<'TF_NODE_JSON'
   "node_role": "${node_role}",
   "control_plane_url": "${control_plane_url}",
   "ca_url": "${ca_url}",
+  "ca_cert": "/etc/trustfleet/ca.crt",
+  "measurements_file": "/etc/trustfleet/measurements.txt",
   "expected_pcrs": ${expected_pcrs_json},
   "tpm_state_dir": "/var/lib/trustfleet/tpm",
   "pki_dir": "/var/lib/trustfleet/pki",
@@ -44,6 +46,10 @@ cat > /etc/trustfleet/node.json <<'TF_NODE_JSON'
 }
 TF_NODE_JSON
 chmod 0600 /etc/trustfleet/node.json
+
+cat > /etc/trustfleet/ca.crt <<'TF_CA_BUNDLE'
+${ca_bundle_pem}
+TF_CA_BUNDLE
 
 cat > /etc/trustfleet/golden_pcrs.json <<'TF_GOLDEN_JSON'
 ${expected_pcrs_json}

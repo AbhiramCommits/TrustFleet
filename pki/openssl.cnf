@@ -1,0 +1,38 @@
+# TrustFleet OpenSSL configuration.
+# Root CA: 4096-bit RSA, 10 years, pathlen:1 (only signs the intermediate).
+# Intermediate: 4096-bit RSA, 5 years, pathlen:0 (only signs leaves).
+# Leaves: issued by the control plane with 24h default lifetime.
+
+[req]
+distinguished_name = req_dn
+prompt             = no
+x509_extensions    = v3_root
+
+[req_dn]
+O  = TrustFleet
+CN = TrustFleet Offline Root CA
+
+[v3_root]
+basicConstraints       = critical,CA:TRUE,pathlen:1
+keyUsage               = critical,keyCertSign,cRLSign
+subjectKeyIdentifier   = hash
+
+[v3_intermediate]
+basicConstraints       = critical,CA:TRUE,pathlen:0
+keyUsage               = critical,keyCertSign,cRLSign
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always
+
+[v3_server]
+basicConstraints       = critical,CA:FALSE
+keyUsage               = critical,digitalSignature,keyEncipherment
+extendedKeyUsage       = serverAuth
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always
+subjectAltName         = @server_san
+
+[server_san]
+DNS.1 = control-plane
+DNS.2 = edge
+DNS.3 = localhost
+IP.1  = 127.0.0.1

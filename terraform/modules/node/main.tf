@@ -64,6 +64,12 @@ variable "enroll_script" {
   description = "Contents of node_bootstrap/enroll.py injected into user-data."
 }
 
+variable "ca_bundle_pem" {
+  type        = string
+  description = "PEM of the TrustFleet root CA used to verify the enrollment endpoint."
+  default     = ""
+}
+
 variable "agent_binary_path" {
   type    = string
   default = "/usr/local/bin/trustfleet-agent"
@@ -83,6 +89,7 @@ locals {
     expected_pcrs_json = jsonencode(var.expected_pcrs)
     measurements       = var.measurements
     enroll_script      = var.enroll_script
+    ca_bundle_pem      = var.ca_bundle_pem
     agent_binary_path  = var.agent_binary_path
   })
 }

@@ -22,12 +22,14 @@ class Settings:
     server_cert: Path
     server_key: Path
     ca_cert: Path
+    operator_token: str
     oidc_issuer: str
     oidc_client_id: str
     oidc_client_secret: str
     oidc_redirect_uri: str
     session_secret: str
     crl_url: str
+    public_base_url: str
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -44,6 +46,7 @@ class Settings:
             ),
             server_key=Path(os.environ.get("TF_SERVER_KEY", str(state_dir / "control-plane.key"))),
             ca_cert=Path(os.environ.get("TF_CA_CERT", str(state_dir / "chain.pem"))),
+            operator_token=os.environ.get("TF_OPERATOR_TOKEN", "dev-operator-token"),
             oidc_issuer=os.environ.get("TF_OIDC_ISSUER", "http://idp:8080/realms/trustfleet"),
             oidc_client_id=os.environ.get("TF_OIDC_CLIENT_ID", "trustfleet-dashboard"),
             oidc_client_secret=os.environ.get("TF_OIDC_CLIENT_SECRET", ""),
@@ -52,6 +55,7 @@ class Settings:
             ),
             session_secret=os.environ.get("TF_SESSION_SECRET", "dev-only-change-me"),
             crl_url=os.environ.get("TF_CRL_URL", "http://localhost:8000/v1/crl"),
+            public_base_url=os.environ.get("TF_PUBLIC_BASE_URL", "http://localhost:8000"),
         )
 
 

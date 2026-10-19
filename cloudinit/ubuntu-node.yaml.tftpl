@@ -27,6 +27,8 @@ write_files:
         "node_role": "${node_role}",
         "control_plane_url": "${control_plane_url}",
         "ca_url": "${ca_url}",
+        "ca_cert": "/etc/trustfleet/ca.crt",
+        "measurements_file": "/etc/trustfleet/measurements.txt",
         "expected_pcrs": ${expected_pcrs_json},
         "tpm_state_dir": "/var/lib/trustfleet/tpm",
         "pki_dir": "/var/lib/trustfleet/pki",
@@ -39,6 +41,12 @@ write_files:
     permissions: '0644'
     content: |
       ${indent(6, expected_pcrs_json)}
+
+  - path: /etc/trustfleet/ca.crt
+    owner: root:root
+    permissions: '0644'
+    content: |
+      ${indent(6, ca_bundle_pem)}
 
   - path: /etc/trustfleet/measurements.txt
     owner: root:root

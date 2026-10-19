@@ -58,6 +58,12 @@ variable "enroll_script" {
   type = string
 }
 
+variable "ca_bundle_pem" {
+  type        = string
+  default     = ""
+  description = "Root CA PEM written to /etc/trustfleet/ca.crt on every node."
+}
+
 variable "agent_binary_path" {
   type    = string
   default = "/usr/local/bin/trustfleet-agent"
@@ -68,9 +74,14 @@ variable "repo_root" {
   default = ""
 }
 
-variable "image_tag" {
+variable "ubuntu_image" {
   type    = string
-  default = "0.1.0"
+  default = "trustfleet/node-ubuntu:0.1.0"
+}
+
+variable "fedora_image" {
+  type    = string
+  default = "trustfleet/node-fedora:0.1.0"
 }
 
 locals {
@@ -84,6 +95,7 @@ locals {
     expected_pcrs_json = jsonencode(var.expected_pcrs)
     measurements       = var.measurements_clean
     enroll_script      = var.enroll_script
+    ca_bundle_pem      = var.ca_bundle_pem
     agent_binary_path  = var.agent_binary_path
   })
 
@@ -95,6 +107,7 @@ locals {
     expected_pcrs_json = jsonencode(var.expected_pcrs)
     measurements       = var.measurements_clean
     enroll_script      = var.enroll_script
+    ca_bundle_pem      = var.ca_bundle_pem
     agent_binary_path  = var.agent_binary_path
   })
 
@@ -106,6 +119,7 @@ locals {
     expected_pcrs_json = jsonencode(var.expected_pcrs)
     measurements       = var.measurements_tampered
     enroll_script      = var.enroll_script
+    ca_bundle_pem      = var.ca_bundle_pem
     agent_binary_path  = var.agent_binary_path
   })
 }
@@ -113,31 +127,6 @@ locals {
 resource "docker_network" "trustfleet" {
   name   = var.network_name
   driver = "bridge"
-}
-
-resource "docker_image" "node_ubuntu" {
-  name = "trustfleet/node-ubuntu:${var.image_tag}"
-  build {
-    context    = local.repo_root
-    dockerfile = "docker/Dockerfile.node-ubuntu"
-  }
-  triggers = {
-    dockerfile = filesha256("${local.repo_root}/docker/Dockerfile.node-ubuntu")
-    enroll     = filesha256("${local.repo_root}/node_bootstrap/enroll.py")
-  }
-}
-
-resource "docker_image" "node_fedora" {
-  name = "trustfleet/node-fedora:${var.image_tag}"
-  build {
-    context    = local.repo_root
-    dockerfile = "docker/Dockerfile.node-fedora"
-  }
-  triggers = {
-    dockerfile = filesha256("${local.repo_root}/docker/Dockerfile.node-fedora")
-    enroll     = filesha256("${local.repo_root}/node_bootstrap/enroll.py")
-    kickstart  = filesha256("${local.repo_root}/kickstart/fedora-node.ks.tftpl")
-  }
 }
 
 resource "local_file" "ubuntu_user_data" {
@@ -157,7 +146,7 @@ resource "local_file" "tampered_user_data" {
 
 resource "docker_container" "node_ubuntu" {
   name          = var.node_ubuntu_name
-  image         = docker_image.node_ubuntu.image_id
+  image         = var.ubuntu_image
   hostname      = var.node_ubuntu_name
   privileged    = true
   restart       = "unless-stopped"
@@ -189,7 +178,7 @@ resource "docker_container" "node_ubuntu" {
 
 resource "docker_container" "node_fedora" {
   name          = var.node_fedora_name
-  image         = docker_image.node_fedora.image_id
+  image         = var.fedora_image
   hostname      = var.node_fedora_name
   privileged    = true
   restart       = "unless-stopped"
@@ -221,7 +210,7 @@ resource "docker_container" "node_fedora" {
 
 resource "docker_container" "node_tampered" {
   name          = var.node_tampered_name
-  image         = docker_image.node_ubuntu.image_id
+  image         = var.ubuntu_image
   hostname      = var.node_tampered_name
   privileged    = true
   restart       = "unless-stopped"

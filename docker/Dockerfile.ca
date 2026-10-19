@@ -1,2 +1,24 @@
-FROM alpine:3.20.3
-CMD ["sh", "-c", "echo 'ca stub - implemented in step 3'; exit 0"]
+# TrustFleet CA / control-plane image (same code, different command).
+FROM python:3.11-slim-bookworm
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl openssl \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY pyproject.toml ./
+COPY control_plane ./control_plane
+COPY bench ./bench
+RUN pip install --no-cache-dir . \
+    && pip install --no-cache-dir "uvicorn==0.34.0"
+
+COPY pki ./pki
+COPY docs ./docs
+COPY node_bootstrap ./node_bootstrap
+RUN chmod 0755 /app/pki/bootstrap_ca.sh
+
+EXPOSE 8000
+CMD ["uvicorn", "control_plane.app:app", "--host", "0.0.0.0", "--port", "8000"]

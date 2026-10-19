@@ -48,14 +48,28 @@ tf-onprem-apply:
 	terraform -chdir=terraform/envs/onprem init -input=false
 	terraform -chdir=terraform/envs/onprem apply -auto-approve
 
-up:
-	docker compose up -d --build
+pki:
+	mkdir -p pki/state
+	docker build -f docker/Dockerfile.ca -t trustfleet/ca:0.1.0 .
+	docker run --rm -v "$(PWD)/pki/state:/pki" trustfleet/ca:0.1.0 /app/pki/bootstrap_ca.sh /pki
+
+up: pki
+	docker compose build
+	docker build -f docker/Dockerfile.node-ubuntu -t trustfleet/node-ubuntu:0.1.0 .
+	docker build -f docker/Dockerfile.node-fedora -t trustfleet/node-fedora:0.1.0 .
+	mkdir -p runtime/onprem
+	terraform -chdir=terraform/envs/onprem init -input=false >/dev/null
+	terraform -chdir=terraform/envs/onprem apply -auto-approve
+	docker compose up -d ca control-plane edge radius idp
 
 down:
-	docker compose down -v --remove-orphans
+	docker compose down --remove-orphans
+	terraform -chdir=terraform/envs/onprem destroy -auto-approve || true
+	docker network rm trustfleet >/dev/null 2>&1 || true
 
-e2e:
-	@echo "e2e target lands in step 3"
+e2e: up
+	.venv/bin/python scripts/e2e_enroll.py
+	$(PYTEST) -m integration -q
 
 bench:
 	@echo "bench target lands in step 6"
