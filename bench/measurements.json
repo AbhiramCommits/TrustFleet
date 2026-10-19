@@ -1,0 +1,74 @@
+{
+  "generated_at": "2026-10-19T21:18:58.779658+00:00",
+  "terraform": {
+    "runs_passed": 3,
+    "runs_failed": 0,
+    "assertions_defined": 17,
+    "exit_code": 0
+  },
+  "pytest": {
+    "pytest_tests": 46,
+    "pytest_exit_code": 0,
+    "coverage_percent": 81.25,
+    "pytest_tail": "46 passed, 3 deselected, 1 warning in 12.26s"
+  },
+  "cargo": {
+    "tests": 7,
+    "failed": 0,
+    "exit_code": 0
+  },
+  "ansible": {
+    "run_1": {
+      "trustfleet-node-fedora": 17,
+      "trustfleet-node-ubuntu": 12
+    },
+    "run_2": {
+      "trustfleet-node-fedora": 0,
+      "trustfleet-node-ubuntu": 0
+    }
+  },
+  "lifecycle": {
+    "agent_revocation_seconds": 0.06,
+    "eap_revocation_seconds": 3.05
+  },
+  "decision_matrix": [
+    {
+      "case": "valid measured boot",
+      "expected": "ISSUED",
+      "actual": "ISSUED (HTTP 200, chain verified)"
+    },
+    {
+      "case": "tampered kernel (real swtpm quote)",
+      "expected": "REJECTED_PCR_MISMATCH",
+      "actual": "REJECTED_PCR_MISMATCH"
+    },
+    {
+      "case": "replayed nonce",
+      "expected": "REJECTED_NONCE_REPLAYED",
+      "actual": "REJECTED_NONCE_REPLAYED"
+    },
+    {
+      "case": "foreign CA client (EAP-TLS)",
+      "expected": "FAILURE",
+      "actual": "FAILURE"
+    },
+    {
+      "case": "revoked leaf (mTLS + EAP-TLS)",
+      "expected": "REJECTED_REVOKED / FAILURE",
+      "actual": "REJECTED_REVOKED / FAILURE"
+    }
+  ],
+  "chain_verify": {
+    "samples": 20,
+    "mean_ms": 3.676,
+    "p50_ms": 3.571,
+    "max_ms": 4.719
+  },
+  "ci_stage_seconds": {
+    "lint": 2.17,
+    "unit": 11.01,
+    "iac-test": 14.46,
+    "e2e": 34.16,
+    "bench": 91.81
+  }
+}

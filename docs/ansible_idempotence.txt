@@ -1,11 +1,11 @@
 TrustFleet Ansible idempotence evidence
 Host: Darwin 27.0.0 arm64 / Docker 29.8.2
-Date: 2026-10-19T20:47:59Z
+Date: 2026-10-19T21:15:24Z
 
-=== Run 1: ansible-playbook site.yml (first run after fresh Ubuntu node) ===
+=== Run 1: ansible-playbook site.yml (fresh nodes, current code) ===
 PLAY RECAP *********************************************************************
-trustfleet-node-fedora     : ok=27   changed=0    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
-trustfleet-node-ubuntu     : ok=29   changed=11   unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+trustfleet-node-fedora     : ok=29   changed=17   unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+trustfleet-node-ubuntu     : ok=29   changed=12   unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
 
 
 === Run 2: ansible-playbook site.yml (second run) ===

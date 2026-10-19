@@ -1,14 +1,15 @@
 SHELL := /bin/bash
+PYTHON ?= python3.11
 PY := .venv/bin/python
 PIP := .venv/bin/pip
 RUFF := .venv/bin/ruff
 PYTEST := .venv/bin/pytest
 ANSIBLE := .venv/bin/ansible-playbook
 
-.PHONY: setup versions fmt lint test ks-validate tf up down e2e bench ci clean
+.PHONY: setup versions fmt lint test ks-validate tf up down e2e bench ci ci-lint ci-unit ci-iac ci-e2e ci-bench clean
 
 setup:
-	python3.11 -m venv .venv
+	$(PYTHON) -m venv .venv
 	$(PIP) install --quiet --upgrade pip
 	$(PIP) install --quiet -e ".[dev]"
 	$(ANSIBLE) --version | head -1
@@ -21,7 +22,7 @@ versions:
 	@echo "docker $$(docker --version | awk '{print $$3}' | tr -d ,)"
 
 fmt:
-	$(RUFF) format control_plane bench tests node_bootstrap
+	$(RUFF) format control_plane bench tests node_bootstrap scripts
 	terraform fmt -recursive terraform
 	cd agent && cargo fmt
 
@@ -37,7 +38,8 @@ ks-validate:
 	.venv/bin/ksvalidator -v F40 runtime/onprem/kickstart-validation.ks
 
 test:
-	$(PYTEST) -m "not integration"
+	mkdir -p reports
+	$(PYTEST) -m "not integration" --cov=control_plane --cov-report=term-missing
 
 TF_DIRS := terraform terraform/modules/network terraform/modules/node terraform/modules/ca_host terraform/modules/onprem_target terraform/envs/dev terraform/envs/onprem
 
@@ -79,11 +81,26 @@ e2e: up
 	$(PYTEST) -m integration -s -q
 	.venv/bin/python scripts/sso_flow.py
 
-bench:
-	@echo "bench target lands in step 6"
+bench: up
+	$(PY) bench/enroll_bench.py --n 50 --concurrency 1,10
+	$(PY) bench/collect_metrics.py
+	$(PY) bench/report.py
+
+ci-bench:
+	$(PY) bench/enroll_bench.py --n 50 --concurrency 1,10
+	$(PY) bench/collect_metrics.py
+	$(PY) bench/report.py
+
+ci-lint: lint
+ci-unit:
+	mkdir -p reports
+	$(PYTEST) -m "not integration" --cov=control_plane --cov-report=term-missing --cov-report=xml:coverage.xml --junitxml=reports/junit.xml
+	cd agent && cargo test
+ci-iac: tf
+ci-e2e: e2e
 
 ci:
-	@echo "ci target lands in step 6"
+	$(PY) scripts/ci_local.py
 
 clean:
 	rm -rf .venv runtime pki/state terraform/envs/*/.terraform agent/target

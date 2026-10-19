@@ -1,0 +1,137 @@
+stages:
+  - lint
+  - unit
+  - iac-test
+  - e2e
+  - bench
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  CARGO_HOME: "$CI_PROJECT_DIR/.cache/cargo"
+  TF_IN_AUTOMATION: "true"
+  DOCKER_TLS_CERTDIR: ""
+
+.python:
+  image: python:3.11-slim-bookworm
+  cache:
+    key: pip-$CI_COMMIT_REF_SLUG
+    paths:
+      - .cache/pip
+  before_script:
+    - pip install --quiet "ruff==0.8.4" "ansible-core==2.17.8" "ansible-lint==24.12.2" "pykickstart==3.78" "pytest==8.3.4" "pytest-cov==6.0.0"
+    - ansible-galaxy collection install -r ansible/requirements.yml
+
+lint:python:
+  extends: .python
+  stage: lint
+  script:
+    - ruff check control_plane bench tests node_bootstrap scripts
+    - ansible-lint ansible/site.yml
+    - python scripts/render_kickstart.py
+    - ksvalidator -v F40 runtime/onprem/kickstart-validation.ks
+
+lint:terraform:
+  stage: lint
+  image:
+    name: hashicorp/terraform:1.16.5
+    entrypoint: [""]
+  script:
+    - terraform fmt -check -recursive terraform
+
+lint:rust:
+  stage: lint
+  image: rust:1.99-bookworm
+  cache:
+    key: cargo-$CI_COMMIT_REF_SLUG
+    paths:
+      - agent/target
+      - .cache/cargo
+  script:
+    - cargo fmt --manifest-path agent/Cargo.toml --check
+    - cargo clippy --manifest-path agent/Cargo.toml --all-targets -- -D warnings
+
+unit:python:
+  extends: .python
+  stage: unit
+  script:
+    - mkdir -p reports
+    - pytest -m "not integration" --cov=control_plane --cov-report=term-missing --cov-report=xml:coverage.xml --junitxml=reports/junit.xml
+  coverage: '/TOTAL\s+\d+\s+\d+\s+(\d+%)/'
+  artifacts:
+    when: always
+    reports:
+      junit: reports/junit.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage.xml
+
+unit:rust:
+  stage: unit
+  image: rust:1.99-bookworm
+  cache:
+    key: cargo-$CI_COMMIT_REF_SLUG
+    paths:
+      - agent/target
+      - .cache/cargo
+  script:
+    - cargo test --manifest-path agent/Cargo.toml
+
+iac-test:
+  stage: iac-test
+  image:
+    name: hashicorp/terraform:1.16.5
+    entrypoint: [""]
+  script:
+    - for dir in terraform terraform/modules/network terraform/modules/node terraform/modules/ca_host terraform/modules/onprem_target terraform/envs/dev terraform/envs/onprem; do terraform -chdir=$dir init -backend=false -input=false; terraform -chdir=$dir validate; done
+    - terraform -chdir=terraform test -junit-xml=reports/terraform.xml
+  artifacts:
+    when: always
+    reports:
+      junit: reports/terraform.xml
+
+.e2e:
+  stage: e2e
+  image: ubuntu:24.04
+  services:
+    - name: docker:29.8.2-dind
+      alias: docker
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  before_script:
+    - apt-get update -qq
+    - DEBIAN_FRONTEND=noninteractive apt-get install -y -qq make git curl unzip openssl python3 python3-venv python3-pip docker.io docker-compose-v2
+    - curl -fsSL "https://releases.hashicorp.com/terraform/1.16.5/terraform_1.16.5_linux_amd64.zip" -o /tmp/terraform.zip
+    - unzip -q /tmp/terraform.zip -d /usr/local/bin
+    - make setup PYTHON=python3
+  cache:
+    key: pip-$CI_COMMIT_REF_SLUG
+    paths:
+      - .cache/pip
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+
+e2e:enrollment:
+  extends: .e2e
+  script:
+    - make ci-e2e
+  artifacts:
+    when: always
+    paths:
+      - docs/eap_tls_results.txt
+      - docs/sso_flow.txt
+      - docs/ansible_idempotence.txt
+      - reports/junit.xml
+
+bench:
+  extends: .e2e
+  stage: bench
+  when: manual
+  allow_failure: true
+  script:
+    - make bench
+  artifacts:
+    paths:
+      - bench/results.json
+      - docs/RESULTS.md

@@ -105,6 +105,9 @@ def reset_swtpm(cfg: dict) -> None:
         if pid_file.exists():
             with contextlib.suppress(ValueError, ProcessLookupError):
                 os.kill(int(pid_file.read_text().strip()), signal.SIGTERM)
+            deadline = time.time() + 10
+            while time.time() < deadline and port_open(port):
+                time.sleep(0.1)
             pid_file.unlink(missing_ok=True)
         shutil.rmtree(state, ignore_errors=True)
         state.mkdir(parents=True, exist_ok=True)
@@ -128,6 +131,24 @@ def reset_swtpm(cfg: dict) -> None:
         )
         pid_file.write_text(str(proc.pid))
     wait_port(port)
+    wait_tpm_ready(cfg)
+
+
+def wait_tpm_ready(cfg: dict, timeout: float = 30.0) -> None:
+    env = tpm_env(cfg)
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        proc = subprocess.run(
+            ["tpm2_getcap", "properties-fixed"],
+            capture_output=True,
+            text=True,
+            env=env,
+            check=False,
+        )
+        if proc.returncode == 0:
+            return
+        time.sleep(0.2)
+    raise EnrollmentError("TPM_START_FAILED", "software TPM did not answer TPM2_GetCapability")
 
 
 def tpm_env(cfg: dict) -> dict[str, str]:
@@ -373,7 +394,7 @@ def enroll(cfg: dict, *, force: bool = False, measurements: Path | None = None) 
         log("rotation_skipped", node_id=node_id, reason="outside renewal window")
         return 0
 
-    started = time.time()
+    started = time.perf_counter()
     reset_swtpm(cfg)
     pcrs = extend_pcrs(cfg, measurement_file)
     _ak_ctx, ak_pem = tpm_setup(cfg, work)
@@ -381,9 +402,13 @@ def enroll(cfg: dict, *, force: bool = False, measurements: Path | None = None) 
     csr_pem = csr.read_text()
     base = cfg["control_plane_url"].rstrip("/")
 
+    nonce_started = time.perf_counter()
     nonce = post_with_retry(f"{base}/v1/nonce", {"node_id": node_id}, ca_path)
+    nonce_ms = (time.perf_counter() - nonce_started) * 1000
     log("nonce_issued", node_id=node_id, expires_at=nonce["expires_at"])
+    quote_started = time.perf_counter()
     quote_msg, quote_sig, pcr_bin = quote(cfg, work, nonce["nonce"])
+    quote_ms = (time.perf_counter() - quote_started) * 1000
 
     payload = {
         "node_id": node_id,
@@ -394,6 +419,7 @@ def enroll(cfg: dict, *, force: bool = False, measurements: Path | None = None) 
         "pcr_bin_b64": base64.b64encode(pcr_bin).decode(),
         "nonce": nonce["nonce"],
     }
+    enroll_started = time.perf_counter()
     try:
         result = post_with_retry(f"{base}/v1/enroll", payload, ca_path)
     except EnrollmentError as exc:
@@ -418,12 +444,12 @@ def enroll(cfg: dict, *, force: bool = False, measurements: Path | None = None) 
         print(f"{exc.code} node={node_id} detail={exc.detail}", flush=True)
         return 1
 
+    enroll_ms = (time.perf_counter() - enroll_started) * 1000
+    total_ms = (time.perf_counter() - started) * 1000
     (pki_dir / "node.crt.tmp").write_text(result["certificate_pem"])
     (pki_dir / "node.crt.tmp").replace(pki_dir / "node.crt")
     (pki_dir / "chain.pem").write_text(result["chain_pem"])
-    (pki_dir / "node-fullchain.pem").write_text(
-        result["certificate_pem"] + result["chain_pem"]
-    )
+    (pki_dir / "node-fullchain.pem").write_text(result["certificate_pem"] + result["chain_pem"])
     shutil.copyfile(ak_pem, pki_dir / "ak.pem")
 
     agent = {
@@ -445,8 +471,10 @@ def enroll(cfg: dict, *, force: bool = False, measurements: Path | None = None) 
     }
     (pki_dir / "agent.json").write_text(json.dumps(agent, indent=2) + "\n")
     Path("/etc/trustfleet/agent.json").write_text(json.dumps(agent, indent=2) + "\n")
+    Path("/var/lib/trustfleet").mkdir(parents=True, exist_ok=True)
     Path("/var/lib/trustfleet/enrolled").touch()
-    elapsed_ms = int((time.time() - started) * 1000)
+    elapsed_ms = int(total_ms)
+    timings = result.get("timings", {})
     write_status(
         pki_dir,
         {
@@ -465,6 +493,17 @@ def enroll(cfg: dict, *, force: bool = False, measurements: Path | None = None) 
         serial=result["serial"],
         not_after=result["not_after"],
         elapsed_ms=elapsed_ms,
+    )
+    log(
+        "bench_enrollment",
+        node_id=node_id,
+        serial=result["serial"],
+        nonce_ms=round(nonce_ms, 3),
+        quote_ms=round(quote_ms, 3),
+        quote_verify_ms=round(float(timings.get("quote_verify_ms", 0.0)), 3),
+        csr_sign_ms=round(float(timings.get("csr_sign_ms", 0.0)), 3),
+        enroll_ms=round(enroll_ms, 3),
+        total_ms=round(total_ms, 3),
     )
     print(
         f"ISSUED node={node_id} serial={result['serial']} not_after={result['not_after']}",

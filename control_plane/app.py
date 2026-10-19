@@ -117,6 +117,7 @@ def create_app(
             return _rejection(exc, ca, payload.node_id)
 
         golden: GoldenPCRPolicy = request.app.state.golden
+        verify_started = time.perf_counter()
         try:
             attestation = verify_quote(
                 ak_pub_pem=payload.ak_pub_pem,
@@ -129,6 +130,8 @@ def create_app(
         except AttestationError as exc:
             return _rejection(exc, ca, payload.node_id)
 
+        verify_ms = (time.perf_counter() - verify_started) * 1000
+        sign_started = time.perf_counter()
         try:
             issued = ca.issue(
                 payload.csr_pem,
@@ -139,6 +142,7 @@ def create_app(
         except PolicyError as exc:
             return _rejection(exc, ca, payload.node_id)
 
+        sign_ms = (time.perf_counter() - sign_started) * 1000
         ca.log_decision(
             "attestation",
             "PASSED",
@@ -154,6 +158,7 @@ def create_app(
             chain_pem=issued.chain_pem,
             serial=issued.serial,
             not_after=issued.not_after,
+            timings={"quote_verify_ms": verify_ms, "csr_sign_ms": sign_ms},
         )
 
     @app.get("/v1/crl")

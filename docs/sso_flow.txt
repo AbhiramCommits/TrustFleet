@@ -1,6 +1,6 @@
 TrustFleet SSO flow (Keycloak OIDC auth-code + PKCE)
 GET /dashboard -> 302 http://localhost:8081/realms/trustfleet/protocol/openid-connect/auth?response_type=code&client_id=trustfleet-dashboard&r
-GET authorize -> 200 http://localhost:8081/realms/trustfleet/protocol/openid-connect/auth?response_type=code&client_id=trustfleet-dashboard&redirect_uri=http%3A%2F%2Flocalhost%3A8000%2Fdashboard%2Fcallback&scope=openid+profile+email&state=487Ac6zrCOcgQHIGhbJUD2VfX4h2mO_Y&nonce=6gnHC_NwVp_mX2zx1zNX7pynf4bZs6-t&code_challenge=etVJTHWRv16yBb9qySc35gzEkr5WIe3x4Yvr2UfECq0&code_challenge_method=S256
+GET authorize -> 200 http://localhost:8081/realms/trustfleet/protocol/openid-connect/auth?response_type=code&client_id=trustfleet-dashboard&redirect_uri=http%3A%2F%2Flocalhost%3A8000%2Fdashboard%2Fcallback&scope=openid+profile+email&state=2ahysOzphw8WdyuxXs8kXTpZ3_xBx9ad&nonce=7Ok-4ZsEKbxZWGCigxPTMYAd-DyOSzos&code_challenge=o6-dM9LXVLXFDVlZ-g3ucz16-TU-CeWXzJyM5RnPM0g&code_challenge_method=S256
 POST credentials -> 302
 GET /dashboard/callback -> 302 /dashboard
 GET /dashboard (session) -> 200

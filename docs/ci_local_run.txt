@@ -1,0 +1,2972 @@
+TrustFleet local CI run (mirrors .gitlab-ci.yml)
+Started: 2026-10-19T21:16:04.749326+00:00
+terraform: Terraform v1.16.5
+python: Python 3.11.14
+docker: Docker version 29.8.2, build 7fc2dff
+rustc: rustc 1.99.1 (58cf8f9c3 2026-10-13)
+
+===== STAGE lint: make ci-lint =====
+.venv/bin/ruff check control_plane bench tests node_bootstrap scripts
+All checks passed!
+.venv/bin/ansible-lint ansible/site.yml
+WARNING: PATH altered to include /Users/abhiramkasireddi/TrustFleet/.venv/bin, /Users/abhiramkasireddi/TrustFleet/.venv/bin :: This is usually a sign of broken local setup, which can cause unexpected behaviors.
+
+[32mPassed[0m: 0 failure(s), 0 warning(s) on 6 files. Profile 'production' was required, and it passed.
+[33mA new release of ansible-lint is available: [33m24.12.2[0m → [32m[34m]8;;https://github.com/ansible/ansible-lint/releases/tag/v26.10.1\26.10.1]8;;\[0m[/][0m Upgrade by running: [34mpip install --upgrade ansible-lint[0m[0m
+terraform fmt -check -recursive terraform
+/Library/Developer/CommandLineTools/usr/bin/make ks-validate
+.venv/bin/python scripts/render_kickstart.py
+/Users/abhiramkasireddi/TrustFleet/runtime/onprem/kickstart-validation.ks
+.venv/bin/ksvalidator -v F40 runtime/onprem/kickstart-validation.ks
+
+Checking kickstart file runtime/onprem/kickstart-validation.ks
+
+cd agent && cargo clippy --all-targets -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.15s
+STAGE lint PASS 2.17s
+===== STAGE unit: make ci-unit =====
+mkdir -p reports
+.venv/bin/pytest -m "not integration" --cov=control_plane --cov-report=term-missing --cov-report=xml:coverage.xml --junitxml=reports/junit.xml
+============================= test session starts ==============================
+platform darwin -- Python 3.11.14, pytest-8.3.4, pluggy-1.7.0
+rootdir: /Users/abhiramkasireddi/TrustFleet
+configfile: pyproject.toml
+testpaths: tests
+plugins: cov-6.0.0, anyio-4.15.1, platformdirs-4.13.5
+collected 49 items / 3 deselected / 46 selected
+
+tests/test_api_enroll.py ..........                                      [ 21%]
+tests/test_attestation.py ...........                                    [ 45%]
+tests/test_ca_policy.py ...........                                      [ 69%]
+tests/test_ci_config.py .....                                            [ 80%]
+tests/test_oidc.py ....                                                  [ 89%]
+tests/test_provisioning.py ....                                          [ 97%]
+tests/test_smoke.py .                                                    [100%]
+
+=============================== warnings summary ===============================
+.venv/lib/python3.11/site-packages/starlette/testclient.py:40
+  /Users/abhiramkasireddi/TrustFleet/.venv/lib/python3.11/site-packages/starlette/testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+--- generated xml file: /Users/abhiramkasireddi/TrustFleet/reports/junit.xml ---
+
+--------- coverage: platform darwin, python 3.11.14-final-0 ----------
+Name                           Stmts   Miss  Cover   Missing
+------------------------------------------------------------
+control_plane/__init__.py          1      0   100%
+control_plane/app.py             108     10    91%   47-48, 69-74, 94, 98, 113, 168, 186, 204
+control_plane/attestation.py     189     22    88%   97, 130, 132, 146, 165-166, 168, 174, 178, 180, 184-192, 201, 213, 231-232, 240, 246, 286-287, 294
+control_plane/ca.py              167     14    92%   145, 149, 160-161, 188-195, 208-209, 308-310, 400
+control_plane/dashboard.py        89     52    42%   41, 45-85, 93, 111-141, 147-151, 156-157, 162-177
+control_plane/models.py           28      0   100%
+control_plane/oidc.py             43     24    44%   52-64, 68-70, 74-85, 89-95, 99-101
+control_plane/revocation.py       34      7    79%   28-29, 39, 49, 66, 79-80
+control_plane/settings.py         29      0   100%
+------------------------------------------------------------
+TOTAL                            688    129    81%
+Coverage XML written to file coverage.xml
+
+================= 46 passed, 3 deselected, 1 warning in 10.54s =================
+cd agent && cargo test
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.12s
+     Running unittests src/main.rs (target/debug/deps/trustfleet_agent-1ff3e93eea8df4bd)
+
+running 7 tests
+test tests::classifies_rejections ... ok
+test tests::renewal_window_logic ... ok
+test tests::rejects_plain_http ... ok
+test tests::parses_https_with_port ... ok
+test tests::parses_https_default_port ... ok
+test tests::computes_pcr_digest_in_order ... ok
+test tests::loads_generated_cert_expiry_and_serial ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+STAGE unit PASS 11.01s
+===== STAGE iac-test: make ci-iac =====
+terraform fmt -check -recursive terraform
+== init/validate terraform
+[32m[1mSuccess![0m The configuration is valid.
+[0m
+== init/validate terraform/modules/network
+[32m[1mSuccess![0m The configuration is valid.
+[0m
+== init/validate terraform/modules/node
+[32m[1mSuccess![0m The configuration is valid.
+[0m
+== init/validate terraform/modules/ca_host
+[32m[1mSuccess![0m The configuration is valid.
+[0m
+== init/validate terraform/modules/onprem_target
+[32m[1mSuccess![0m The configuration is valid.
+[0m
+== init/validate terraform/envs/dev
+[32m[1mSuccess![0m The configuration is valid.
+[0m
+== init/validate terraform/envs/onprem
+[32m[1mSuccess![0m The configuration is valid.
+[0m
+terraform -chdir=terraform test
+tests/fleet.tftest.hcl... [37min progress[0m
+[0m  run "network_ingress_is_restricted"... [32mpass[0m[0m
+  run "node_cloudinit_and_hardening"... [32mpass[0m[0m
+  run "onprem_renders_both_artifacts"... [32mpass[0m[0m
+tests/fleet.tftest.hcl... [37mtearing down[0m
+[0mtests/fleet.tftest.hcl... [32mpass[0m[0m
+
+[32mSuccess![0m[0m 3 passed, 0 failed.
+STAGE iac-test PASS 14.46s
+===== STAGE e2e: make ci-e2e =====
+docker compose build
+ Image trustfleet/radius:0.1.0 Building 
+ Image trustfleet/ca:0.1.0 Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 985B done
+#1 DONE 0.0s
+
+#2 [ca internal] load build definition from Dockerfile.ca
+#2 transferring dockerfile: 718B done
+#2 DONE 0.0s
+
+#3 [radius internal] load build definition from Dockerfile.radius
+#3 transferring dockerfile: 1.61kB done
+#3 DONE 0.0s
+
+#4 [ca internal] load metadata for docker.io/library/python:3.11-slim-bookworm
+#4 DONE 0.0s
+
+#5 [radius internal] load metadata for docker.io/library/ubuntu:24.04
+#5 DONE 0.0s
+
+#6 [ca internal] load .dockerignore
+#6 transferring context: 111B done
+#6 DONE 0.0s
+
+#7 [radius 1/5] FROM docker.io/library/ubuntu:24.04@sha256:68ee22004a9109b44973313b02ff7b1de250f1de0f5ecb628d73f579aaff33ac
+#7 resolve docker.io/library/ubuntu:24.04@sha256:68ee22004a9109b44973313b02ff7b1de250f1de0f5ecb628d73f579aaff33ac 0.0s done
+#7 DONE 0.0s
+
+#8 [ca  1/11] FROM docker.io/library/python:3.11-slim-bookworm@sha256:0a310eeecf4e1f5a0743f9a6520c90c88d089c903ca5fd283f501e3a805f5f89
+#8 resolve docker.io/library/python:3.11-slim-bookworm@sha256:0a310eeecf4e1f5a0743f9a6520c90c88d089c903ca5fd283f501e3a805f5f89 done
+#8 DONE 0.0s
+
+#9 [radius internal] load build context
+#9 transferring context: 1.68kB 0.0s done
+#9 DONE 0.0s
+
+#10 [ca internal] load build context
+#10 transferring context: 242.69kB 0.0s done
+#10 DONE 0.0s
+
+#11 [radius 2/5] RUN apt-get update     && apt-get install -y --no-install-recommends         ca-certificates         freeradius         freeradius-utils         openssl     && rm -rf /var/lib/apt/lists/*
+#11 CACHED
+
+#12 [radius 3/5] RUN sed -i       -e 's|^[[:space:]]*default_eap_type = .*|\tdefault_eap_type = tls|'       -e 's|^[[:space:]]*private_key_password = .*|\tprivate_key_password = ""|'       -e 's|^[[:space:]]*private_key_file = .*|\tprivate_key_file = /etc/freeradius/3.0/certs/radius.key|'       -e 's|^[[:space:]]*certificate_file = .*|\tcertificate_file = /etc/freeradius/3.0/certs/radius-chain.crt|'       -e 's|^[[:space:]]*ca_file = .*|\t# ca_file disabled: CRLs are loaded from ca_path|'       -e 's|^[[:space:]]*ca_path = .*|\tca_path = /pki/ca|'       -e 's|^[[:space:]]*#*[[:space:]]*ca_path_reload_interval = .*|\tca_path_reload_interval = 5|'       -e 's|^[[:space:]]*#*[[:space:]]*check_crl = yes|\tcheck_crl = yes|'       -e 's|^[[:space:]]*tls_max_version = .*|\ttls_max_version = "1.2"|'       /etc/freeradius/3.0/mods-enabled/eap
+#12 CACHED
+
+#13 [radius 4/5] COPY docker/radius/entrypoint.sh /usr/local/bin/trustfleet-radius-entrypoint
+#13 CACHED
+
+#14 [radius 5/5] RUN chmod 0755 /usr/local/bin/trustfleet-radius-entrypoint
+#14 CACHED
+
+#15 [ca  3/11] WORKDIR /app
+#15 CACHED
+
+#16 [ca  4/11] COPY pyproject.toml ./
+#16 CACHED
+
+#17 [ca  2/11] RUN apt-get update     && apt-get install -y --no-install-recommends ca-certificates curl openssl     && rm -rf /var/lib/apt/lists/*
+#17 CACHED
+
+#18 [ca  5/11] COPY control_plane ./control_plane
+#18 CACHED
+
+#19 [ca  6/11] COPY bench ./bench
+#19 DONE 0.0s
+
+#20 [radius] exporting to image
+#20 exporting layers done
+#20 exporting manifest sha256:570a26dab545dae6423683ce7889e708d90f88be29e37b54da6effb1c464c65d done
+#20 exporting config sha256:4e38e73deb3dbad6b0602b7dac6819823718c5a41347d2f79b7be14f60d5fa37 done
+#20 exporting attestation manifest sha256:1c50848f5f7f281f88c6036c4ffeecbce81d6795e4deee020f723739a9ba700a 0.0s done
+#20 exporting manifest list sha256:4897d22ad48db08505dd6251a26cf64502dff2756109cd7c1ee427f77077790f done
+#20 naming to docker.io/trustfleet/radius:0.1.0 done
+#20 unpacking to docker.io/trustfleet/radius:0.1.0 done
+#20 DONE 0.1s
+
+#21 [ca  7/11] RUN pip install --no-cache-dir .     && pip install --no-cache-dir "uvicorn==0.34.0"
+#21 ...
+
+#22 [radius] resolving provenance for metadata file
+#22 DONE 0.0s
+
+#21 [ca  7/11] RUN pip install --no-cache-dir .     && pip install --no-cache-dir "uvicorn==0.34.0"
+#21 1.466 Processing /app
+#21 1.468   Installing build dependencies: started
+#21 3.141   Installing build dependencies: finished with status 'done'
+#21 3.142   Getting requirements to build wheel: started
+#21 3.412   Getting requirements to build wheel: finished with status 'done'
+#21 3.414   Preparing metadata (pyproject.toml): started
+#21 3.689   Preparing metadata (pyproject.toml): finished with status 'done'
+#21 3.837 Collecting fastapi==0.115.6 (from trustfleet==0.1.0)
+#21 3.927   Downloading fastapi-0.115.6-py3-none-any.whl.metadata (27 kB)
+#21 3.978 Collecting uvicorn==0.34.0 (from trustfleet==0.1.0)
+#21 3.997   Downloading uvicorn-0.34.0-py3-none-any.whl.metadata (6.5 kB)
+#21 4.153 Collecting cryptography==44.0.0 (from trustfleet==0.1.0)
+#21 4.179   Downloading cryptography-44.0.0-cp39-abi3-manylinux_2_34_aarch64.whl.metadata (5.7 kB)
+#21 4.212 Collecting httpx==0.28.1 (from trustfleet==0.1.0)
+#21 4.227   Downloading httpx-0.28.1-py3-none-any.whl.metadata (7.1 kB)
+#21 4.338 Collecting pydantic==2.10.4 (from trustfleet==0.1.0)
+#21 4.353   Downloading pydantic-2.10.4-py3-none-any.whl.metadata (29 kB)
+#21 4.392 Collecting python-multipart==0.0.20 (from trustfleet==0.1.0)
+#21 4.408   Downloading python_multipart-0.0.20-py3-none-any.whl.metadata (1.8 kB)
+#21 4.441 Collecting authlib==1.4.0 (from trustfleet==0.1.0)
+#21 4.467   Downloading Authlib-1.4.0-py2.py3-none-any.whl.metadata (3.9 kB)
+#21 4.503 Collecting itsdangerous==2.2.0 (from trustfleet==0.1.0)
+#21 4.525   Downloading itsdangerous-2.2.0-py3-none-any.whl.metadata (1.9 kB)
+#21 4.575 Collecting PyYAML==6.0.2 (from trustfleet==0.1.0)
+#21 4.590   Downloading PyYAML-6.0.2-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl.metadata (2.1 kB)
+#21 4.621 Collecting docker==7.1.0 (from trustfleet==0.1.0)
+#21 4.642   Downloading docker-7.1.0-py3-none-any.whl.metadata (3.8 kB)
+#21 4.731 Collecting cffi>=1.12 (from cryptography==44.0.0->trustfleet==0.1.0)
+#21 4.751   Downloading cffi-2.1.1-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.whl.metadata (2.5 kB)
+#21 4.787 Collecting requests>=2.26.0 (from docker==7.1.0->trustfleet==0.1.0)
+#21 4.810   Downloading requests-2.34.2-py3-none-any.whl.metadata (4.8 kB)
+#21 4.852 Collecting urllib3>=1.26.0 (from docker==7.1.0->trustfleet==0.1.0)
+#21 4.868   Downloading urllib3-2.8.0-py3-none-any.whl.metadata (7.4 kB)
+#21 4.910 Collecting starlette<0.42.0,>=0.40.0 (from fastapi==0.115.6->trustfleet==0.1.0)
+#21 4.925   Downloading starlette-0.41.3-py3-none-any.whl.metadata (6.0 kB)
+#21 4.970 Collecting typing-extensions>=4.8.0 (from fastapi==0.115.6->trustfleet==0.1.0)
+#21 4.993   Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+#21 5.055 Collecting anyio (from httpx==0.28.1->trustfleet==0.1.0)
+#21 5.071   Downloading anyio-4.15.1-py3-none-any.whl.metadata (4.7 kB)
+#21 5.098 Collecting certifi (from httpx==0.28.1->trustfleet==0.1.0)
+#21 5.115   Downloading certifi-2026.10.18-py3-none-any.whl.metadata (2.5 kB)
+#21 5.144 Collecting httpcore==1.* (from httpx==0.28.1->trustfleet==0.1.0)
+#21 5.160   Downloading httpcore-1.0.9-py3-none-any.whl.metadata (21 kB)
+#21 5.194 Collecting idna (from httpx==0.28.1->trustfleet==0.1.0)
+#21 5.208   Downloading idna-3.20-py3-none-any.whl.metadata (7.2 kB)
+#21 5.236 Collecting annotated-types>=0.6.0 (from pydantic==2.10.4->trustfleet==0.1.0)
+#21 5.255   Downloading annotated_types-0.8.0-py3-none-any.whl.metadata (15 kB)
+#21 5.714 Collecting pydantic-core==2.27.2 (from pydantic==2.10.4->trustfleet==0.1.0)
+#21 5.735   Downloading pydantic_core-2.27.2-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl.metadata (6.6 kB)
+#21 5.810 Collecting click>=7.0 (from uvicorn==0.34.0->trustfleet==0.1.0)
+#21 5.827   Downloading click-8.5.0-py3-none-any.whl.metadata (2.6 kB)
+#21 5.847 Collecting h11>=0.8 (from uvicorn==0.34.0->trustfleet==0.1.0)
+#21 5.867   Downloading h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
+#21 5.899 Collecting pycparser (from cffi>=1.12->cryptography==44.0.0->trustfleet==0.1.0)
+#21 5.919   Downloading pycparser-3.11-py3-none-any.whl.metadata (8.2 kB)
+#21 6.012 Collecting charset_normalizer<4,>=2 (from requests>=2.26.0->docker==7.1.0->trustfleet==0.1.0)
+#21 6.030   Downloading charset_normalizer-3.5.2-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl.metadata (46 kB)
+#21 6.035      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 46.4/46.4 kB 12.8 MB/s eta 0:00:00
+#21 6.082 Downloading Authlib-1.4.0-py2.py3-none-any.whl (225 kB)
+#21 6.102    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 225.5/225.5 kB 12.4 MB/s eta 0:00:00
+#21 6.125 Downloading cryptography-44.0.0-cp39-abi3-manylinux_2_34_aarch64.whl (3.9 MB)
+#21 6.227    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.9/3.9 MB 40.3 MB/s eta 0:00:00
+#21 6.251 Downloading docker-7.1.0-py3-none-any.whl (147 kB)
+#21 6.255    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 147.8/147.8 kB 65.1 MB/s eta 0:00:00
+#21 6.275 Downloading fastapi-0.115.6-py3-none-any.whl (94 kB)
+#21 6.277    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 94.8/94.8 kB 315.3 MB/s eta 0:00:00
+#21 6.301 Downloading httpx-0.28.1-py3-none-any.whl (73 kB)
+#21 6.303    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 73.5/73.5 kB 243.0 MB/s eta 0:00:00
+#21 6.326 Downloading itsdangerous-2.2.0-py3-none-any.whl (16 kB)
+#21 6.343 Downloading pydantic-2.10.4-py3-none-any.whl (431 kB)
+#21 6.356    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 431.8/431.8 kB 45.6 MB/s eta 0:00:00
+#21 6.380 Downloading python_multipart-0.0.20-py3-none-any.whl (24 kB)
+#21 6.411 Downloading PyYAML-6.0.2-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl (736 kB)
+#21 6.424    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 736.8/736.8 kB 68.5 MB/s eta 0:00:00
+#21 6.447 Downloading uvicorn-0.34.0-py3-none-any.whl (62 kB)
+#21 6.451    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 62.3/62.3 kB 84.4 MB/s eta 0:00:00
+#21 6.472 Downloading httpcore-1.0.9-py3-none-any.whl (78 kB)
+#21 6.474    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 78.8/78.8 kB 199.3 MB/s eta 0:00:00
+#21 6.499 Downloading pydantic_core-2.27.2-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl (1.8 MB)
+#21 6.543    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.8/1.8 MB 59.1 MB/s eta 0:00:00
+#21 6.561 Downloading annotated_types-0.8.0-py3-none-any.whl (13 kB)
+#21 6.584 Downloading cffi-2.1.1-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.whl (218 kB)
+#21 6.588    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 218.7/218.7 kB 129.4 MB/s eta 0:00:00
+#21 6.605 Downloading click-8.5.0-py3-none-any.whl (125 kB)
+#21 6.608    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 125.3/125.3 kB 260.4 MB/s eta 0:00:00
+#21 6.626 Downloading h11-0.16.0-py3-none-any.whl (37 kB)
+#21 6.649 Downloading requests-2.34.2-py3-none-any.whl (73 kB)
+#21 6.652    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 73.1/73.1 kB 82.8 MB/s eta 0:00:00
+#21 6.668 Downloading certifi-2026.10.18-py3-none-any.whl (134 kB)
+#21 6.671    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 134.1/134.1 kB 63.2 MB/s eta 0:00:00
+#21 6.689 Downloading idna-3.20-py3-none-any.whl (69 kB)
+#21 6.692    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 69.6/69.6 kB 56.0 MB/s eta 0:00:00
+#21 6.715 Downloading starlette-0.41.3-py3-none-any.whl (73 kB)
+#21 6.717    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 73.2/73.2 kB 56.5 MB/s eta 0:00:00
+#21 6.741 Downloading anyio-4.15.1-py3-none-any.whl (132 kB)
+#21 6.746    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 132.1/132.1 kB 38.6 MB/s eta 0:00:00
+#21 6.770 Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+#21 6.771    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 45.6/45.6 kB 450.3 MB/s eta 0:00:00
+#21 6.794 Downloading urllib3-2.8.0-py3-none-any.whl (135 kB)
+#21 6.796    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 135.7/135.7 kB 98.8 MB/s eta 0:00:00
+#21 6.816 Downloading charset_normalizer-3.5.2-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (259 kB)
+#21 6.820    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 259.3/259.3 kB 87.6 MB/s eta 0:00:00
+#21 6.870 Downloading pycparser-3.11-py3-none-any.whl (51 kB)
+#21 6.871    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 51.2/51.2 kB 455.9 MB/s eta 0:00:00
+#21 6.887 Building wheels for collected packages: trustfleet
+#21 6.889   Building wheel for trustfleet (pyproject.toml): started
+#21 7.152   Building wheel for trustfleet (pyproject.toml): finished with status 'done'
+#21 7.153   Created wheel for trustfleet: filename=trustfleet-0.1.0-py3-none-any.whl size=26477 sha256=86dfbf4e21d61a3ed157192b09b9ac1f9909c4f29f5dc0abe0803962e20cd636
+#21 7.153   Stored in directory: /tmp/pip-ephem-wheel-cache-zwnqu77n/wheels/57/0f/98/bb57b2b57b95807699b822a35c022f139d38a02c27922f27ce
+#21 7.154 Successfully built trustfleet
+#21 7.209 Installing collected packages: urllib3, typing-extensions, PyYAML, python-multipart, pycparser, itsdangerous, idna, h11, click, charset_normalizer, certifi, annotated-types, uvicorn, requests, pydantic-core, httpcore, cffi, anyio, starlette, pydantic, httpx, docker, cryptography, fastapi, authlib, trustfleet
+#21 8.082 Successfully installed PyYAML-6.0.2 annotated-types-0.8.0 anyio-4.15.1 authlib-1.4.0 certifi-2026.10.18 cffi-2.1.1 charset_normalizer-3.5.2 click-8.5.0 cryptography-44.0.0 docker-7.1.0 fastapi-0.115.6 h11-0.16.0 httpcore-1.0.9 httpx-0.28.1 idna-3.20 itsdangerous-2.2.0 pycparser-3.11 pydantic-2.10.4 pydantic-core-2.27.2 python-multipart-0.0.20 requests-2.34.2 starlette-0.41.3 trustfleet-0.1.0 typing-extensions-4.16.0 urllib3-2.8.0 uvicorn-0.34.0
+#21 8.083 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv
+#21 8.195 
+#21 8.195 [notice] A new release of pip is available: 24.0 -> 26.2.1
+#21 8.195 [notice] To update, run: pip install --upgrade pip
+#21 9.174 Requirement already satisfied: uvicorn==0.34.0 in /usr/local/lib/python3.11/site-packages (0.34.0)
+#21 9.177 Requirement already satisfied: click>=7.0 in /usr/local/lib/python3.11/site-packages (from uvicorn==0.34.0) (8.5.0)
+#21 9.178 Requirement already satisfied: h11>=0.8 in /usr/local/lib/python3.11/site-packages (from uvicorn==0.34.0) (0.16.0)
+#21 9.229 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv
+#21 9.376 
+#21 9.376 [notice] A new release of pip is available: 24.0 -> 26.2.1
+#21 9.376 [notice] To update, run: pip install --upgrade pip
+#21 DONE 9.5s
+
+#23 [ca  8/11] COPY pki ./pki
+#23 DONE 0.0s
+
+#24 [ca  9/11] COPY docs ./docs
+#24 DONE 0.0s
+
+#25 [ca 10/11] COPY node_bootstrap ./node_bootstrap
+#25 DONE 0.0s
+
+#26 [ca 11/11] RUN chmod 0755 /app/pki/bootstrap_ca.sh
+#26 DONE 0.1s
+
+#27 [ca] exporting to image
+#27 exporting layers
+#27 exporting layers 0.9s done
+#27 exporting manifest sha256:95bb77c72198ab5d91c87990ba795e20083a1d2c2512613c3c053c693720870b done
+#27 exporting config sha256:13fcff0beeb01c4cb8c0bc943c3a752c0a371f7ef5566fb74bb56c24066e7eed done
+#27 exporting attestation manifest sha256:e2b36e518af57c0b50590db5a6ab45169b171b2c24f4071b23d23d80a16d3ce7 done
+#27 exporting manifest list sha256:863b3985c778b8f7e4d99b45f78098d0aac88abd58d33fa2d727b31d3dafc506 done
+#27 naming to docker.io/trustfleet/ca:0.1.0 done
+#27 unpacking to docker.io/trustfleet/ca:0.1.0
+#27 unpacking to docker.io/trustfleet/ca:0.1.0 0.3s done
+#27 DONE 1.2s
+
+#28 [ca] resolving provenance for metadata file
+#28 DONE 0.0s
+ Image trustfleet/radius:0.1.0 Built 
+ Image trustfleet/ca:0.1.0 Built 
+docker build -f docker/Dockerfile.node-ubuntu -t trustfleet/node-ubuntu:0.1.0 .
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.node-ubuntu
+#1 transferring dockerfile: 2.20kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/ubuntu:24.04
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/rust:1.99-bookworm
+#3 DONE 0.8s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 111B done
+#4 DONE 0.0s
+
+#5 [agent-build 1/4] FROM docker.io/library/rust:1.99-bookworm@sha256:e12566d5abc17a0da741628782cdb504b68b8961f5bfcf677936bf3e8b32de29
+#5 resolve docker.io/library/rust:1.99-bookworm@sha256:e12566d5abc17a0da741628782cdb504b68b8961f5bfcf677936bf3e8b32de29 done
+#5 DONE 0.0s
+
+#6 [eapol-build 1/2] FROM docker.io/library/ubuntu:24.04@sha256:68ee22004a9109b44973313b02ff7b1de250f1de0f5ecb628d73f579aaff33ac
+#6 resolve docker.io/library/ubuntu:24.04@sha256:68ee22004a9109b44973313b02ff7b1de250f1de0f5ecb628d73f579aaff33ac done
+#6 DONE 0.0s
+
+#7 [internal] load build context
+#7 transferring context: 35.68kB done
+#7 DONE 0.0s
+
+#8 [stage-2 2/7] RUN apt-get update     && apt-get install -y --no-install-recommends         ca-certificates         cloud-init         curl         dbus         iproute2         jq         netcat-openbsd         openssl         procps         python3         swtpm         swtpm-tools         systemd         systemd-sysv         tpm2-tools         wpasupplicant     && rm -rf /var/lib/apt/lists/*
+#8 CACHED
+
+#9 [stage-2 3/7] COPY docker/node-entrypoint.sh /usr/local/bin/trustfleet-entrypoint
+#9 CACHED
+
+#10 [agent-build 3/4] COPY agent/ /src/
+#10 CACHED
+
+#11 [stage-2 6/7] COPY --from=agent-build /src/target/release/trustfleet-agent /usr/local/bin/trustfleet-agent
+#11 CACHED
+
+#12 [agent-build 4/4] RUN cargo build --release
+#12 CACHED
+
+#13 [eapol-build 2/2] RUN apt-get update     && apt-get install -y --no-install-recommends         build-essential curl ca-certificates libssl-dev libdbus-1-dev         libnl-3-dev libnl-genl-3-dev libnl-route-3-dev     && curl -fsSL "https://w1.fi/releases/wpa_supplicant-2.11.tar.gz" -o /tmp/wpa.tar.gz     && echo "912ea06f74e30a8e36fbb68064d6cdff218d8d591db0fc5d75dee6c81ac7fc0a  /tmp/wpa.tar.gz" | sha256sum -c -     && tar -xzf /tmp/wpa.tar.gz -C /tmp     && cd "/tmp/wpa_supplicant-2.11/wpa_supplicant"     && cp defconfig .config     && sed -i "s/^#CONFIG_EAPOL_TEST/CONFIG_EAPOL_TEST/" .config     && make eapol_test -j"$(nproc)"
+#13 CACHED
+
+#14 [agent-build 2/4] WORKDIR /src
+#14 CACHED
+
+#15 [stage-2 4/7] COPY node_bootstrap/ks_post.py /usr/local/bin/ks_post.py
+#15 CACHED
+
+#16 [stage-2 5/7] RUN chmod 0755 /usr/local/bin/trustfleet-entrypoint /usr/local/bin/ks_post.py     && systemctl enable cloud-init.service cloud-config.service cloud-final.service
+#16 CACHED
+
+#17 [stage-2 7/7] COPY --from=eapol-build /tmp/wpa_supplicant-2.11/wpa_supplicant/eapol_test /usr/local/bin/eapol_test
+#17 CACHED
+
+#18 exporting to image
+#18 exporting layers done
+#18 exporting manifest sha256:d4fae086ed120e293fad6bd2266c49d5b86c6f5d20d2e950a3416ce782a31b67 done
+#18 exporting config sha256:ccfe56f86f52be87134e2b1ee8ad1f58041b50305b8960b5b71880a945898fa8 done
+#18 exporting attestation manifest sha256:2521a2858e01f365e8ba99e0b9e8c7a6c7ae32e812d6b15fc5d28d7164386775 done
+#18 exporting manifest list sha256:6d0781f80e08f98fc3cc4d6f5e3e39b4fde811157b540ac9adc6803195edf3ab done
+#18 naming to docker.io/trustfleet/node-ubuntu:0.1.0 done
+#18 unpacking to docker.io/trustfleet/node-ubuntu:0.1.0 done
+#18 DONE 0.0s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/bvjoi0lozufm8ebyz8bo2z5iz
+docker build -f docker/Dockerfile.node-fedora -t trustfleet/node-fedora:0.1.0 .
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.node-fedora
+#1 transferring dockerfile: 1.09kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/fedora:40
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/rust:1.99-bookworm
+#3 DONE 0.2s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 111B done
+#4 DONE 0.0s
+
+#5 [stage-1 1/7] FROM docker.io/library/fedora:40@sha256:3c86d25fef9d2001712bc3d9b091fc40cf04be4767e48f1aa3b785bf58d300ed
+#5 resolve docker.io/library/fedora:40@sha256:3c86d25fef9d2001712bc3d9b091fc40cf04be4767e48f1aa3b785bf58d300ed done
+#5 DONE 0.0s
+
+#6 [agent-build 1/4] FROM docker.io/library/rust:1.99-bookworm@sha256:e12566d5abc17a0da741628782cdb504b68b8961f5bfcf677936bf3e8b32de29
+#6 resolve docker.io/library/rust:1.99-bookworm@sha256:e12566d5abc17a0da741628782cdb504b68b8961f5bfcf677936bf3e8b32de29 done
+#6 DONE 0.0s
+
+#7 [internal] load build context
+#7 transferring context: 1.35kB done
+#7 DONE 0.0s
+
+#8 [agent-build 3/4] COPY agent/ /src/
+#8 CACHED
+
+#9 [stage-1 5/7] COPY docker/trustfleet-firstboot.service /etc/systemd/system/trustfleet-firstboot.service
+#9 CACHED
+
+#10 [stage-1 6/7] RUN chmod 0755 /usr/local/bin/trustfleet-entrypoint /usr/local/bin/ks_post.py     && mkdir -p /etc/trustfleet     && systemctl enable trustfleet-firstboot.service
+#10 CACHED
+
+#11 [stage-1 2/7] RUN dnf -y install         curl         iproute         openssl         procps-ng         python3         shadow-utils         swtpm         swtpm-tools         systemd         tpm2-tools         wpa_supplicant     && dnf clean all
+#11 CACHED
+
+#12 [agent-build 4/4] RUN cargo build --release
+#12 CACHED
+
+#13 [stage-1 4/7] COPY node_bootstrap/ks_post.py /usr/local/bin/ks_post.py
+#13 CACHED
+
+#14 [stage-1 3/7] COPY docker/fedora-entrypoint.sh /usr/local/bin/trustfleet-entrypoint
+#14 CACHED
+
+#15 [agent-build 2/4] WORKDIR /src
+#15 CACHED
+
+#16 [stage-1 7/7] COPY --from=agent-build /src/target/release/trustfleet-agent /usr/local/bin/trustfleet-agent
+#16 CACHED
+
+#17 exporting to image
+#17 exporting layers done
+#17 exporting manifest sha256:495c8b7ba5cf08e54a46f77e67d132a6c340c9a90c9a51cb21ba0d1147dafa68 done
+#17 exporting config sha256:885532f90b0c5f04ab41611d229ce67002619f3f9d0424efa7a50ae50cbb97fa done
+#17 exporting attestation manifest sha256:c756f0d1b701498eb3da18f93e0128422f953efba28c2188b9b7582379110977 done
+#17 exporting manifest list sha256:09b6c800ddad67463013a934177cea75844b24cb107a3f6de9bca464f281b818 done
+#17 naming to docker.io/trustfleet/node-fedora:0.1.0 done
+#17 unpacking to docker.io/trustfleet/node-fedora:0.1.0 done
+#17 DONE 0.0s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/ekxhslg8zqvi8f03drayg0oso
+mkdir -p runtime/onprem
+terraform -chdir=terraform/envs/onprem init -input=false >/dev/null
+terraform -chdir=terraform/envs/onprem apply -auto-approve
+[0m[1mmodule.onprem.local_file.ubuntu_user_data: Refreshing state... [id=545a29ff4f2907c87f76ca2ff5c2a1d39c40a14c][0m
+[0m[1mmodule.onprem.local_file.fedora_kickstart: Refreshing state... [id=4b1f279270a18e81aac7e163da9c3180e5b44069][0m
+[0m[1mmodule.onprem.local_file.tampered_user_data: Refreshing state... [id=480e6c8ca93f7c1f868f81f655819cf04561a9c9][0m
+[0m[1mmodule.onprem.docker_network.trustfleet: Refreshing state... [id=ef4425718f1215046bfced6c7eefcce953ed6b894c44884c8238197ec2c6cf3f][0m
+[0m[1mmodule.onprem.docker_container.node_fedora: Refreshing state... [id=8a66ce43048b9b6d5c777a57efb36193a71a2129feedeecb1c8f48295cf127eb][0m
+[0m[1mmodule.onprem.docker_container.node_ubuntu: Refreshing state... [id=1602e79fa237f3f84a50d971020cf16bcbfc554437f0fb31e908f0a2ff890028][0m
+[0m[1mmodule.onprem.docker_container.node_tampered: Refreshing state... [id=637420943eebf1abc19f5866eb6be126e75736131e01b7f662eb7505dd8e1629][0m
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+[31m-[0m/[32m+[0m destroy and then create replacement[0m
+
+Terraform will perform the following actions:
+
+[1m  # module.onprem.local_file.fedora_kickstart[0m must be [1m[31mreplaced[0m
+[0m[31m-[0m/[32m+[0m[0m resource "local_file" "fedora_kickstart" {
+      [33m~[0m[0m content              = <<-EOT [31m# forces replacement[0m[0m
+            #version=RHEL
+            # TrustFleet first-boot provisioning for Fedora 40.
+            # Rendered by Terraform modules/onprem_target from the same file used for bare metal.
+            text
+            lang en_US.UTF-8
+            keyboard us
+            timezone UTC --utc
+            rootpw --lock
+            network --bootproto=dhcp --device=link --activate
+            selinux --enforcing
+            firewall --enabled --service=ssh
+            services --enabled=sshd,swtpm-trustfleet.service
+            bootloader --location=mbr --append="console=ttyS0,115200n8 ima_policy=tcb ima_appraise=fix tpm_tis.interrupts=0"
+            zerombr
+            clearpart --all --initlabel
+            part / --fstype=xfs --size=4096 --grow
+            reboot --eject
+            
+            %packages
+            @^minimal-environment
+            openssl
+            python3
+            swtpm
+            swtpm-tools
+            tpm2-tools
+            wpa_supplicant
+            %end
+            
+            %post --erroronfail --log=/var/log/trustfleet-ks-post.log
+            set -eu
+            install -d -m 0700 /etc/trustfleet /var/lib/trustfleet/tpm /var/lib/trustfleet/pki
+            
+            cat > /etc/trustfleet/node.json <<'TF_NODE_JSON'
+            {
+              "node_id": "trustfleet-node-fedora",
+              "node_role": "worker",
+              "control_plane_url": "https://edge:8443",
+              "ca_url": "https://edge:8443",
+              "ca_cert": "/etc/trustfleet/ca.crt",
+              "measurements_file": "/etc/trustfleet/measurements.txt",
+              "expected_pcrs": {"0":"1e705ab883109837e1620b43022ac02d262a72daee469645724f51ee0e7d56e7","1":"3c54482c845c4372f9d5c3b21f0c441f8d92242027662ff97da5fa80fc3a87e2","4":"a2509e436976e6fed6b13893d172e3bb8855e3fa8c172c94c4980c5d4c127bd9","7":"056868499958370fc7545005accdcaddb1d8cf8656f532dc99469a9e00238497"},
+              "tpm_state_dir": "/var/lib/trustfleet/tpm",
+              "pki_dir": "/var/lib/trustfleet/pki",
+              "swtpm_port": 2321,
+              "swtpm_ctrl_port": 2322
+            }
+            TF_NODE_JSON
+            chmod 0600 /etc/trustfleet/node.json
+            
+            cat > /etc/trustfleet/ca.crt <<'TF_CA_BUNDLE'
+            -----BEGIN CERTIFICATE-----
+            MIIFRzCCAy+gAwIBAgIUZZO5+k0batSA4XDirDMIhqowboAwDQYJKoZIhvcNAQEL
+            BQAwOjETMBEGA1UECgwKVHJ1c3RGbGVldDEjMCEGA1UEAwwaVHJ1c3RGbGVldCBP
+            ZmZsaW5lIFJvb3QgQ0EwHhcNMjYxMDE5MjA1NjE2WhcNMzYxMDE2MjA1NjE2WjA6
+            MRMwEQYDVQQKDApUcnVzdEZsZWV0MSMwIQYDVQQDDBpUcnVzdEZsZWV0IE9mZmxp
+            bmUgUm9vdCBDQTCCAiIwDQYJKoZIhvcNAQEBBQADggIPADCCAgoCggIBAMz585pL
+            qrtsyKpFrWljZCcOk0Kj5i3I8Zc3K1cOJ6ymrwpVtelVmiWegWGSuOk4bVO5VJkx
+            XGBgHxLfpkTJWi9RKaWP+Eu/9HTV+QD7fgztbMbczyJHsGZeCXtVrjmVhHTBSTR6
+            N2qZ7uxuyN339+AH5+Z3UHaP5pyO0w53FYIXsjdkq5ODrQqhh2CGrARd0WpRq5Ut
+            QFAVTiDyjdPufsOGV3P2Z/UTbxuDRxXVwLov14bhLteUKTxmq7atHiErhPllr3f7
+            2ereF9bjhn0ZAA9R3Ga/xWb3oqTJL2UK76XPMIfto66c/tXJTsegTGLtGDEBOX9d
+            mWl7Oxzi9VATQBPL2gViogZoss/DXFYq8vUIDtwCO14E/oVjZmSYBXX4rpkSaTGw
+            g/SE7FR5bY50mdINWnU+XMENhee2unh2JF2v71XCJKYgBxtBmMkBbZLnsvSnjOwE
+            YV5d9dKnc7ke/lYwWl5+ks7rQb6OT2Rt2ywd3XZKoiXoyvA1B8ieQlC8DqZxK7sy
+            eooiJ1VXuCbldCuF4Lrf4/uDxrPUZB94NZfRO2+TB54dvPHq3ewYUPE+cXAb6krJ
+            2mb9RJAcJf7hhXA1nIJuWHYecrDOQj8VOvXDabs2grONQvnkqA3OliCG6t5EobzT
+            f3GE+G0iEkBTuzmVNlyerGBS5BszYVxLFDlLAgMBAAGjRTBDMBIGA1UdEwEB/wQI
+            MAYBAf8CAQEwDgYDVR0PAQH/BAQDAgEGMB0GA1UdDgQWBBQdwLTn0LQ2rkVyDhzV
+            TLuDNWm3YDANBgkqhkiG9w0BAQsFAAOCAgEAzMf3/jND3Mfv/fbSmh+Bxs4KKi/X
+            5TcCO0WR0s2KE9IPK+O26Y2RNsjfdUvkjkUHzC2xdtGYyHNAOaGq5Hmi77yS9Moi
+            1/Tlr9vJR5jhPsUnFfTclgxSq02bs9MFI52c6+v4PTCA8pUCO+cNVdMGAFRxvhsx
+            SrLDQM3XecDXgZUxf6ZpQ19waKThUsvahqFIar6TvucRSRJ+bENbsgy2vghpIoRj
+            0++h0F/FsChwr9UD/BJAEoi5Mj4BlqQHm3e9UB7EL/E5YKxffDDlWByJjtXxnLPW
+            Ndm9S11GcaXWOPfE9PNpFlBGpwCrvKh/v1eHeHY/pktlHqB6yr2+aVf6qL9kmQle
+            J0a7dmUnioB8WXBA+9SSQ1JMyA83zgcEXqYnDd3sTHYTenDSeAFrWGn+be9TMgKf
+            uLjCOlPdCcgQ4oiyzugNYRM81s3WOjl/jnODTfkaOozlsgB9BV6ojuMAR2+1qfTb
+            ebakGD+OpZpstVmd3hqwnAjVwcvtt696Fq+8+lfZE4rCnZ0c5SwLILuV32EXjW28
+            K7KULR3tF7nNZKiAx33TTMkcK6bWJYUJ92BK1eaUXCUMErmYTVLjc8ZCamyXQbuI
+            6LOcuaG2OXMiuVaWqGOoNKxPD93+iHCtjaW214mB8Ag8+FMtOCNZ90nqwFyeu7GC
+            jFB4wWWYAk6l4l0=
+            -----END CERTIFICATE-----
+            
+            TF_CA_BUNDLE
+            
+            cat > /etc/trustfleet/golden_pcrs.json <<'TF_GOLDEN_JSON'
+            {"0":"1e705ab883109837e1620b43022ac02d262a72daee469645724f51ee0e7d56e7","1":"3c54482c845c4372f9d5c3b21f0c441f8d92242027662ff97da5fa80fc3a87e2","4":"a2509e436976e6fed6b13893d172e3bb8855e3fa8c172c94c4980c5d4c127bd9","7":"056868499958370fc7545005accdcaddb1d8cf8656f532dc99469a9e00238497"}
+            TF_GOLDEN_JSON
+            
+            cat > /etc/trustfleet/measurements.txt <<'TF_MEASUREMENTS'
+            # Cloud-init for Ubuntu nodes writes the measurements file here.
+            # Format: one "<pcr>:<component>:<measurement>" line per simulated boot event.
+            0:firmware:UEFI:firmware-v1
+            1:bootloader:GRUB:2.12-trustfleet
+            4:kernel:KERNEL:6.8.0-40-trustfleet
+            7:secureboot:SecureBoot:enabled
+            
+            TF_MEASUREMENTS
+            
+            cat > /usr/local/bin/trustfleet-enroll.py <<'TF_ENROLL_SCRIPT'
+            #!/usr/bin/env python3
+            """TrustFleet first-boot enrollment client.
+            
+            Runs inside the node (cloud-init, Kickstart %post, or an operator shell):
+            
+            1. reset the software TPM and extend PCRs 0/1/4/7 from ``measurements.txt``
+            2. create an RSA attestation key (AK) and a 3072-bit TLS key + CSR
+            3. request a nonce, quote the PCRs with the AK, and POST CSR + quote to the CA
+            4. persist the issued leaf, chain, agent config, and enrollment status
+            
+            Only stdlib + tpm2-tools + openssl are required so the same script runs on
+            Ubuntu and Fedora without extra Python packages.
+            """
+            
+            from __future__ import annotations
+            
+            import argparse
+            import base64
+            import contextlib
+            import hashlib
+            import json
+            import logging
+            import os
+            import shutil
+            import signal
+            import socket
+            import ssl
+            import subprocess
+            import sys
+            import time
+            import urllib.error
+            import urllib.request
+            from pathlib import Path
+            
+            LOG = logging.getLogger("trustfleet.enroll")
+            PCRS = (0, 1, 4, 7)
+            SWTPM_UNIT = "swtpm-trustfleet.service"
+            
+            
+            class EnrollmentError(Exception):
+                def __init__(self, code: str, detail: str):
+                    super().__init__(f"{code}: {detail}")
+                    self.code = code
+                    self.detail = detail
+            
+            
+            def log(event: str, **fields: object) -> None:
+                payload = {"event": event, **fields}
+                LOG.info(json.dumps(payload, sort_keys=True))
+                print(json.dumps(payload, sort_keys=True), flush=True)
+            
+            
+            def run(cmd: list[str], *, env: dict[str, str] | None = None, check: bool = True) -> str:
+                proc = subprocess.run(cmd, capture_output=True, text=True, env=env, check=False)
+                if check and proc.returncode != 0:
+                    raise EnrollmentError(
+                        "COMMAND_FAILED",
+                        f"{' '.join(cmd)} exited {proc.returncode}: {proc.stderr.strip() or proc.stdout.strip()}",
+                    )
+                return proc.stdout
+            
+            
+            def port_open(port: int, host: str = "127.0.0.1", timeout: float = 0.5) -> bool:
+                try:
+                    with socket.create_connection((host, port), timeout=timeout):
+                        return True
+                except OSError:
+                    return False
+            
+            
+            def wait_port(port: int, timeout: float = 30.0) -> None:
+                deadline = time.time() + timeout
+                while time.time() < deadline:
+                    if port_open(port):
+                        return
+                    time.sleep(0.2)
+                raise EnrollmentError("TPM_START_FAILED", f"swtpm did not listen on 127.0.0.1:{port}")
+            
+            
+            def swtpm_unit_available() -> bool:
+                if not Path("/run/systemd/system").exists():
+                    return False
+                proc = subprocess.run(
+                    ["systemctl", "cat", SWTPM_UNIT], capture_output=True, text=True, check=False
+                )
+                return proc.returncode == 0
+            
+            
+            def reset_swtpm(cfg: dict) -> None:
+                """Start a fresh software TPM so each enrollment is a deterministic boot."""
+                state = Path(cfg["tpm_state_dir"])
+                port = int(cfg["swtpm_port"])
+                ctrl = int(cfg["swtpm_ctrl_port"])
+                if swtpm_unit_available():
+                    subprocess.run(["systemctl", "stop", SWTPM_UNIT], check=False, capture_output=True)
+                    shutil.rmtree(state, ignore_errors=True)
+                    state.mkdir(parents=True, exist_ok=True)
+                    proc = subprocess.run(
+                        ["systemctl", "start", SWTPM_UNIT], capture_output=True, text=True, check=False
+                    )
+                    if proc.returncode != 0:
+                        raise EnrollmentError("TPM_START_FAILED", proc.stderr.strip())
+                else:
+                    pid_file = state / "swtpm.pid"
+                    if pid_file.exists():
+                        with contextlib.suppress(ValueError, ProcessLookupError):
+                            os.kill(int(pid_file.read_text().strip()), signal.SIGTERM)
+          [32m+[0m[0m             deadline = time.time() + 10
+          [32m+[0m[0m             while time.time() < deadline and port_open(port):
+          [32m+[0m[0m                 time.sleep(0.1)
+                        pid_file.unlink(missing_ok=True)
+                    shutil.rmtree(state, ignore_errors=True)
+                    state.mkdir(parents=True, exist_ok=True)
+                    proc = subprocess.Popen(
+                        [
+                            "swtpm",
+                            "socket",
+                            "--tpm2",
+                            "--tpmstate",
+                            f"dir={state}",
+                            "--ctrl",
+                            f"type=tcp,port={ctrl}",
+                            "--server",
+                            f"type=tcp,port={port}",
+                            "--flags",
+                            "not-need-init,startup-clear",
+                        ],
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                        start_new_session=True,
+                    )
+                    pid_file.write_text(str(proc.pid))
+                wait_port(port)
+          [32m+[0m[0m     wait_tpm_ready(cfg)
+            
+            
+          [32m+[0m[0m def wait_tpm_ready(cfg: dict, timeout: float = 30.0) -> None:
+          [32m+[0m[0m     env = tpm_env(cfg)
+          [32m+[0m[0m     deadline = time.time() + timeout
+          [32m+[0m[0m     while time.time() < deadline:
+          [32m+[0m[0m         proc = subprocess.run(
+          [32m+[0m[0m             ["tpm2_getcap", "properties-fixed"],
+          [32m+[0m[0m             capture_output=True,
+          [32m+[0m[0m             text=True,
+          [32m+[0m[0m             env=env,
+          [32m+[0m[0m             check=False,
+          [32m+[0m[0m         )
+          [32m+[0m[0m         if proc.returncode == 0:
+          [32m+[0m[0m             return
+          [32m+[0m[0m         time.sleep(0.2)
+          [32m+[0m[0m     raise EnrollmentError("TPM_START_FAILED", "software TPM did not answer TPM2_GetCapability")
+          [32m+[0m[0m 
+          [32m+[0m[0m 
+            def tpm_env(cfg: dict) -> dict[str, str]:
+                env = os.environ.copy()
+                env["TPM2TOOLS_TCTI"] = f"swtpm:host=127.0.0.1,port={cfg['swtpm_port']}"
+                return env
+            
+            
+            def tpm(cfg: dict, *args: str) -> str:
+                return run(["tpm2_" + args[0], *args[1:]], env=tpm_env(cfg))
+            
+            
+            def read_measurements(path: Path) -> list[tuple[int, str]]:
+                events: list[tuple[int, str]] = []
+                for raw in path.read_text().splitlines():
+                    line = raw.strip()
+                    if not line or line.startswith("#"):
+                        continue
+                    try:
+                        index, data = line.split(":", 1)
+                    except ValueError as exc:
+                        raise EnrollmentError("MEASUREMENTS_MALFORMED", line) from exc
+                    pcr = int(index)
+                    if pcr not in PCRS:
+                        raise EnrollmentError("MEASUREMENTS_MALFORMED", f"unexpected PCR {pcr}")
+                    if not data:
+                        raise EnrollmentError("MEASUREMENTS_MALFORMED", "empty measurement")
+                    events.append((pcr, data))
+                if not events:
+                    raise EnrollmentError("MEASUREMENTS_MALFORMED", "no measurements found")
+                return events
+            
+            
+            def extend_pcrs(cfg: dict, measurements: Path) -> dict[str, str]:
+                for pcr, data in read_measurements(measurements):
+                    digest = hashlib.sha256(data.encode()).hexdigest()
+                    tpm(cfg, "pcrextend", f"{pcr}:sha256={digest}")
+                output = tpm(cfg, "pcrread", "sha256:" + ",".join(str(p) for p in PCRS))
+                values = parse_pcrread(output)
+                log("pcr_extended", measurements=str(measurements), pcrs=values)
+                return values
+            
+            
+            def parse_pcrread(output: str) -> dict[str, str]:
+                values: dict[str, str] = {}
+                for line in output.splitlines():
+                    parts = line.replace(":", " ").split()
+                    if len(parts) == 2 and parts[0].isdigit() and parts[1].startswith("0x"):
+                        values[parts[0]] = parts[1][2:].lower()
+                return values
+            
+            
+            def tpm_setup(cfg: dict, work: Path) -> tuple[Path, Path]:
+                env = tpm_env(cfg)
+                run(["tpm2_flushcontext", "-t"], env=env, check=False)
+                run(["tpm2_startup", "-c"], env=env, check=False)
+                tpm(
+                    cfg,
+                    "createprimary",
+                    "-C",
+                    "o",
+                    "-c",
+                    str(work / "primary.ctx"),
+                    "-G",
+                    "rsa",
+                    "-g",
+                    "sha256",
+                )
+                run(["tpm2_flushcontext", "-t"], env=env, check=False)
+                # tpm2_createak's default template carries an adminWithPolicy that swtpm
+                # rejects without a policy session. An explicit AK template is equivalent
+                # and works on both swtpm and a real TPM.
+                tpm(
+                    cfg,
+                    "create",
+                    "-C",
+                    str(work / "primary.ctx"),
+                    "-G",
+                    "rsa2048:rsassa-sha256:null",
+                    "-g",
+                    "sha256",
+                    "-u",
+                    str(work / "ak.pub"),
+                    "-r",
+                    str(work / "ak.priv"),
+                    "-a",
+                    "fixedtpm|fixedparent|sensitivedataorigin|userwithauth|restricted|sign",
+                    "-c",
+                    str(work / "ak.ctx"),
+                )
+                run(["tpm2_flushcontext", "-t"], env=env, check=False)
+                tpm(
+                    cfg,
+                    "readpublic",
+                    "-c",
+                    str(work / "ak.ctx"),
+                    "-f",
+                    "pem",
+                    "-o",
+                    str(work / "ak.pem"),
+                )
+                run(["tpm2_flushcontext", "-t"], env=env, check=False)
+                ak_pem = work / "ak.pem"
+                if not ak_pem.exists() or not ak_pem.read_text().startswith("-----BEGIN PUBLIC KEY-----"):
+                    raise EnrollmentError(
+                        "AK_EXPORT_FAILED", "tpm2_readpublic did not produce a PEM public key"
+                    )
+                return work / "ak.ctx", ak_pem
+            
+            
+            def make_key_and_csr(node_id: str, pki_dir: Path, work: Path) -> tuple[Path, Path, Path]:
+                key = pki_dir / "node.key"
+                csr = work / "node.csr"
+                if key.exists():
+                    key.unlink()
+                run(
+                    [
+                        "openssl",
+                        "genpkey",
+                        "-algorithm",
+                        "RSA",
+                        "-pkeyopt",
+                        "rsa_keygen_bits:3072",
+                        "-out",
+                        str(key),
+                    ]
+                )
+                key.chmod(0o600)
+                run(
+                    [
+                        "openssl",
+                        "req",
+                        "-new",
+                        "-sha256",
+                        "-key",
+                        str(key),
+                        "-subj",
+                        f"/O=TrustFleet Fleet/CN={node_id}",
+                        "-addext",
+                        f"subjectAltName=URI:trustfleet://fleet/{node_id}",
+                        "-out",
+                        str(csr),
+                    ]
+                )
+                return key, csr, key
+            
+            
+            def http_post(url: str, payload: dict, ca_path: Path, timeout: int = 20) -> dict:
+                if not ca_path.exists() or ca_path.stat().st_size < 100:
+                    raise EnrollmentError("CA_BUNDLE_MISSING", f"trust anchor not found at {ca_path}")
+                context = ssl.create_default_context(cafile=str(ca_path))
+                request = urllib.request.Request(
+                    url,
+                    data=json.dumps(payload).encode(),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(request, context=context, timeout=timeout) as response:
+                    return json.loads(response.read())
+            
+            
+            def post_with_retry(url: str, payload: dict, ca_path: Path, attempts: int = 120) -> dict:
+                last: Exception | None = None
+                for attempt in range(attempts):
+                    try:
+                        return http_post(url, payload, ca_path)
+                    except urllib.error.HTTPError as exc:
+                        body = exc.read().decode(errors="replace")
+                        try:
+                            parsed = json.loads(body)
+                        except json.JSONDecodeError:
+                            parsed = {"error_code": f"HTTP_{exc.code}", "detail": body}
+                        raise EnrollmentError(
+                            parsed.get("error_code", f"HTTP_{exc.code}"),
+                            parsed.get("detail", body),
+                        ) from exc
+                    except (urllib.error.URLError, TimeoutError, ConnectionError) as exc:
+                        last = exc
+                        time.sleep(min(2.0, 0.5 + attempt * 0.1))
+                raise EnrollmentError("CONTROL_PLANE_UNREACHABLE", str(last))
+            
+            
+            def quote(cfg: dict, work: Path, nonce_hex: str) -> tuple[bytes, bytes, bytes]:
+                tpm(
+                    cfg,
+                    "quote",
+                    "-c",
+                    str(work / "ak.ctx"),
+                    "-l",
+                    "sha256:0,1,4,7",
+                    "-q",
+                    nonce_hex,
+                    "-m",
+                    str(work / "quote.msg"),
+                    "-s",
+                    str(work / "quote.sig"),
+                    "-o",
+                    str(work / "pcr.bin"),
+                    "-g",
+                    "sha256",
+                    "-F",
+                    "values",
+                )
+                return (
+                    (work / "quote.msg").read_bytes(),
+                    (work / "quote.sig").read_bytes(),
+                    (work / "pcr.bin").read_bytes(),
+                )
+            
+            
+            def cert_needs_rotation(cert: Path, renew_before_seconds: int) -> bool:
+                if not cert.exists():
+                    return True
+                proc = subprocess.run(
+                    ["openssl", "x509", "-checkend", str(renew_before_seconds), "-noout", "-in", str(cert)],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                return proc.returncode != 0
+            
+            
+            def write_status(pki_dir: Path, payload: dict) -> None:
+                pki_dir.mkdir(parents=True, exist_ok=True)
+                (pki_dir / "last-enrollment.json").write_text(json.dumps(payload, indent=2) + "\n")
+            
+            
+            def enroll(cfg: dict, *, force: bool = False, measurements: Path | None = None) -> int:
+                node_id = cfg["node_id"]
+                pki_dir = Path(cfg["pki_dir"])
+                pki_dir.mkdir(parents=True, exist_ok=True)
+                os.chmod(pki_dir, 0o700)
+                work = Path(cfg["tpm_state_dir"]).parent / "enroll-work"
+                shutil.rmtree(work, ignore_errors=True)
+                work.mkdir(parents=True, exist_ok=True)
+            
+                measurement_file = measurements or Path(
+                    cfg.get("measurements_file", "/etc/trustfleet/measurements.txt")
+                )
+                ca_path = Path(cfg.get("ca_cert", "/etc/trustfleet/ca.crt"))
+                renew_window = int(cfg.get("renew_before_seconds", 6 * 3600))
+                if not force and cert_needs_rotation(pki_dir / "node.crt", renew_window) is False:
+                    log("rotation_skipped", node_id=node_id, reason="outside renewal window")
+                    return 0
+            
+          [31m-[0m[0m     started = time.time()
+          [32m+[0m[0m     started = time.perf_counter()
+                reset_swtpm(cfg)
+                pcrs = extend_pcrs(cfg, measurement_file)
+                _ak_ctx, ak_pem = tpm_setup(cfg, work)
+                key, csr, _ = make_key_and_csr(node_id, pki_dir, work)
+                csr_pem = csr.read_text()
+                base = cfg["control_plane_url"].rstrip("/")
+            
+          [32m+[0m[0m     nonce_started = time.perf_counter()
+                nonce = post_with_retry(f"{base}/v1/nonce", {"node_id": node_id}, ca_path)
+          [32m+[0m[0m     nonce_ms = (time.perf_counter() - nonce_started) * 1000
+                log("nonce_issued", node_id=node_id, expires_at=nonce["expires_at"])
+          [32m+[0m[0m     quote_started = time.perf_counter()
+                quote_msg, quote_sig, pcr_bin = quote(cfg, work, nonce["nonce"])
+          [32m+[0m[0m     quote_ms = (time.perf_counter() - quote_started) * 1000
+            
+                payload = {
+                    "node_id": node_id,
+                    "csr_pem": csr_pem,
+                    "ak_pub_pem": ak_pem.read_text(),
+                    "quote_msg_b64": base64.b64encode(quote_msg).decode(),
+                    "quote_sig_b64": base64.b64encode(quote_sig).decode(),
+                    "pcr_bin_b64": base64.b64encode(pcr_bin).decode(),
+                    "nonce": nonce["nonce"],
+                }
+          [32m+[0m[0m     enroll_started = time.perf_counter()
+                try:
+                    result = post_with_retry(f"{base}/v1/enroll", payload, ca_path)
+                except EnrollmentError as exc:
+                    write_status(
+                        pki_dir,
+                        {
+                            "node_id": node_id,
+                            "status": "REJECTED",
+                            "error_code": exc.code,
+                            "detail": exc.detail,
+                            "pcrs": pcrs,
+                            "timestamp": int(time.time()),
+                        },
+                    )
+                    log(
+                        "enrollment_rejected",
+                        node_id=node_id,
+                        error_code=exc.code,
+                        detail=exc.detail,
+                        pcrs=pcrs,
+                    )
+                    print(f"{exc.code} node={node_id} detail={exc.detail}", flush=True)
+                    return 1
+            
+          [32m+[0m[0m     enroll_ms = (time.perf_counter() - enroll_started) * 1000
+          [32m+[0m[0m     total_ms = (time.perf_counter() - started) * 1000
+                (pki_dir / "node.crt.tmp").write_text(result["certificate_pem"])
+                (pki_dir / "node.crt.tmp").replace(pki_dir / "node.crt")
+                (pki_dir / "chain.pem").write_text(result["chain_pem"])
+          [31m-[0m[0m     (pki_dir / "node-fullchain.pem").write_text(
+          [31m-[0m[0m         result["certificate_pem"] + result["chain_pem"]
+          [31m-[0m[0m     )
+          [32m+[0m[0m     (pki_dir / "node-fullchain.pem").write_text(result["certificate_pem"] + result["chain_pem"])
+                shutil.copyfile(ak_pem, pki_dir / "ak.pem")
+            
+                agent = {
+                    "node_id": node_id,
+                    "control_plane_url": cfg["control_plane_url"],
+          [31m-[0m[0m         "cert_path": str(pki_dir / "node.crt"),
+          [32m+[0m[0m         "cert_path": str(pki_dir / "node-fullchain.pem"),
+                    "key_path": str(key),
+                    "ca_path": str(ca_path),
+                    "ak_path": str(pki_dir / "ak.pem"),
+                    "status_path": str(pki_dir / "last-enrollment.json"),
+                    "renew_before_seconds": renew_window,
+                    "enroll_command": [
+                        sys.executable,
+                        "/usr/local/bin/trustfleet-enroll.py",
+                        "--config",
+                        str(cfg.get("config_path", "/etc/trustfleet/node.json")),
+                        "--force",
+                    ],
+                }
+                (pki_dir / "agent.json").write_text(json.dumps(agent, indent=2) + "\n")
+                Path("/etc/trustfleet/agent.json").write_text(json.dumps(agent, indent=2) + "\n")
+          [32m+[0m[0m     Path("/var/lib/trustfleet").mkdir(parents=True, exist_ok=True)
+                Path("/var/lib/trustfleet/enrolled").touch()
+          [31m-[0m[0m     elapsed_ms = int((time.time() - started) * 1000)
+          [32m+[0m[0m     elapsed_ms = int(total_ms)
+          [32m+[0m[0m     timings = result.get("timings", {})
+                write_status(
+                    pki_dir,
+                    {
+                        "node_id": node_id,
+                        "status": "ISSUED",
+                        "serial": result["serial"],
+                        "not_after": result["not_after"],
+                        "pcrs": pcrs,
+                        "elapsed_ms": elapsed_ms,
+                        "timestamp": int(time.time()),
+                    },
+                )
+                log(
+                    "enrollment_issued",
+                    node_id=node_id,
+                    serial=result["serial"],
+                    not_after=result["not_after"],
+                    elapsed_ms=elapsed_ms,
+                )
+          [32m+[0m[0m     log(
+          [32m+[0m[0m         "bench_enrollment",
+          [32m+[0m[0m         node_id=node_id,
+          [32m+[0m[0m         serial=result["serial"],
+          [32m+[0m[0m         nonce_ms=round(nonce_ms, 3),
+          [32m+[0m[0m         quote_ms=round(quote_ms, 3),
+          [32m+[0m[0m         quote_verify_ms=round(float(timings.get("quote_verify_ms", 0.0)), 3),
+          [32m+[0m[0m         csr_sign_ms=round(float(timings.get("csr_sign_ms", 0.0)), 3),
+          [32m+[0m[0m         enroll_ms=round(enroll_ms, 3),
+          [32m+[0m[0m         total_ms=round(total_ms, 3),
+          [32m+[0m[0m     )
+                print(
+                    f"ISSUED node={node_id} serial={result['serial']} not_after={result['not_after']}",
+                    flush=True,
+                )
+                return 0
+            
+            
+            def main(argv: list[str] | None = None) -> int:
+                parser = argparse.ArgumentParser(description=__doc__)
+                parser.add_argument("--config", required=True, type=Path)
+                parser.add_argument("--rotate", action="store_true")
+                parser.add_argument("--force", action="store_true")
+                parser.add_argument("--measurements", type=Path)
+                args = parser.parse_args(argv)
+            
+                logging.basicConfig(level=logging.INFO, format="%(message)s")
+                try:
+                    cfg = json.loads(args.config.read_text())
+                except (OSError, json.JSONDecodeError) as exc:
+                    print(f"CONFIG_ERROR: {exc}", file=sys.stderr)
+                    return 2
+                cfg["config_path"] = str(args.config)
+                if (
+                    args.rotate
+                    and not args.force
+                    and not cert_needs_rotation(
+                        Path(cfg["pki_dir"]) / "node.crt", int(cfg.get("renew_before_seconds", 6 * 3600))
+                    )
+                ):
+                    log("rotation_skipped", node_id=cfg.get("node_id"), reason="outside renewal window")
+                    return 0
+                force = args.force or args.rotate
+                try:
+                    return enroll(cfg, force=force, measurements=args.measurements)
+                except EnrollmentError as exc:
+                    log("enrollment_error", node_id=cfg.get("node_id"), error_code=exc.code, detail=exc.detail)
+                    print(f"{exc.code} detail={exc.detail}", file=sys.stderr)
+                    return 1
+            
+            
+            if __name__ == "__main__":
+                raise SystemExit(main())
+            
+            TF_ENROLL_SCRIPT
+            chmod 0755 /usr/local/bin/trustfleet-enroll.py
+            
+            cat > /etc/systemd/system/swtpm-trustfleet.service <<'TF_SWTPM_UNIT'
+            [Unit]
+            Description=Software TPM 2.0 for TrustFleet (container/on-prem stand-in)
+            After=network.target
+            
+            [Service]
+            Type=simple
+            ExecStartPre=/bin/mkdir -p /var/lib/trustfleet/tpm
+            ExecStart=/usr/bin/swtpm socket --tpm2 --tpmstate dir=/var/lib/trustfleet/tpm --ctrl type=tcp,port=2322 --server type=tcp,port=2321 --flags not-need-init,startup-clear
+            Restart=on-failure
+            
+            [Install]
+            WantedBy=multi-user.target
+            TF_SWTPM_UNIT
+            
+            cat > /etc/systemd/system/trustfleet-enroll.service <<'TF_ENROLL_UNIT'
+            [Unit]
+            Description=TrustFleet first-boot TPM2 attested enrollment
+            Wants=network.target swtpm-trustfleet.service
+            After=network.target swtpm-trustfleet.service
+            Before=trustfleet-agent.service
+            ConditionPathExists=!/var/lib/trustfleet/enrolled
+            
+            [Service]
+            Type=oneshot
+            RemainAfterExit=yes
+            ExecStart=/usr/bin/python3 /usr/local/bin/trustfleet-enroll.py --config /etc/trustfleet/node.json
+            TimeoutStartSec=300
+            
+            [Install]
+            WantedBy=multi-user.target
+            TF_ENROLL_UNIT
+            
+            cat > /etc/systemd/system/trustfleet-agent.service <<'TF_AGENT_UNIT'
+            [Unit]
+            Description=TrustFleet mTLS node agent
+            Requires=trustfleet-enroll.service
+            After=trustfleet-enroll.service network.target
+            
+            [Service]
+            Type=simple
+            ExecStart=/usr/local/bin/trustfleet-agent --config /etc/trustfleet/agent.json
+            Restart=on-failure
+            RestartSec=5
+            
+            [Install]
+            WantedBy=multi-user.target
+            TF_AGENT_UNIT
+            
+            cat > /etc/systemd/system/trustfleet-rotate.service <<'TF_ROTATE_UNIT'
+            [Unit]
+            Description=TrustFleet certificate rotation check
+            Requires=trustfleet-enroll.service
+            
+            [Service]
+            Type=oneshot
+            ExecStart=/usr/bin/python3 /usr/local/bin/trustfleet-enroll.py --config /etc/trustfleet/node.json --rotate
+            TimeoutStartSec=300
+            TF_ROTATE_UNIT
+            
+            cat > /etc/systemd/system/trustfleet-rotate.timer <<'TF_ROTATE_TIMER'
+            [Unit]
+            Description=Check TrustFleet certificate renew window hourly
+            
+            [Timer]
+            OnBootSec=30min
+            OnUnitActiveSec=1h
+            Persistent=true
+            
+            [Install]
+            WantedBy=timers.target
+            TF_ROTATE_TIMER
+            
+            systemctl daemon-reload
+            systemctl enable swtpm-trustfleet.service trustfleet-agent.service trustfleet-rotate.timer
+            systemctl start swtpm-trustfleet.service
+            systemctl start trustfleet-enroll.service || true
+            %end
+        EOT
+      [33m~[0m[0m content_base64sha256 = "ZW4XeYWBupM1ZXuWml7uNJlZbBmGnclav9ObEK4RxQI=" -> (known after apply)
+      [33m~[0m[0m content_base64sha512 = "69brkyxRH9dmJIPza5rq1D2ecnWwBZEcvg+zboXM7v4JHMZdhCQzU13tzJWIhtUWp428lAn/bOZ84C7/XVdt9w==" -> (known after apply)
+      [33m~[0m[0m content_md5          = "10b8e37f700a510b9e2ffb7bf78b87b1" -> (known after apply)
+      [33m~[0m[0m content_sha1         = "4b1f279270a18e81aac7e163da9c3180e5b44069" -> (known after apply)
+      [33m~[0m[0m content_sha256       = "656e17798581ba9335657b969a5eee3499596c19869dc95abfd39b10ae11c502" -> (known after apply)
+      [33m~[0m[0m content_sha512       = "ebd6eb932c511fd7662483f36b9aead43d9e7275b005911cbe0fb36e85cceefe091cc65d842433535dedcc958886d516a78dbc9409ff6ce67ce02eff5d576df7" -> (known after apply)
+      [33m~[0m[0m id                   = "4b1f279270a18e81aac7e163da9c3180e5b44069" -> (known after apply)
+        [90m# (3 unchanged attributes hidden)[0m[0m
+    }
+
+[1m  # module.onprem.local_file.tampered_user_data[0m must be [1m[31mreplaced[0m
+[0m[31m-[0m/[32m+[0m[0m resource "local_file" "tampered_user_data" {
+      [33m~[0m[0m content              = <<-EOT [31m# forces replacement[0m[0m
+            #cloud-config
+            # TrustFleet first-boot provisioning for Ubuntu 24.04.
+            # Rendered by Terraform modules/node and modules/onprem_target from the same file.
+            hostname: trustfleet-node-tampered
+            fqdn: trustfleet-node-tampered.fleet.local
+            manage_etc_hosts: false
+            preserve_hostname: true
+            
+            package_update: true
+            packages:
+              - ca-certificates
+              - curl
+              - jq
+              - openssl
+              - python3
+              - swtpm
+              - swtpm-tools
+              - tpm2-tools
+            
+            write_files:
+              - path: /etc/trustfleet/node.json
+                owner: root:root
+                permissions: '0600'
+                content: |
+                  {
+                    "node_id": "trustfleet-node-tampered",
+                    "node_role": "worker",
+                    "control_plane_url": "https://edge:8443",
+                    "ca_url": "https://edge:8443",
+                    "ca_cert": "/etc/trustfleet/ca.crt",
+                    "measurements_file": "/etc/trustfleet/measurements.txt",
+                    "expected_pcrs": {"0":"1e705ab883109837e1620b43022ac02d262a72daee469645724f51ee0e7d56e7","1":"3c54482c845c4372f9d5c3b21f0c441f8d92242027662ff97da5fa80fc3a87e2","4":"a2509e436976e6fed6b13893d172e3bb8855e3fa8c172c94c4980c5d4c127bd9","7":"056868499958370fc7545005accdcaddb1d8cf8656f532dc99469a9e00238497"},
+                    "tpm_state_dir": "/var/lib/trustfleet/tpm",
+                    "pki_dir": "/var/lib/trustfleet/pki",
+                    "swtpm_port": 2321,
+                    "swtpm_ctrl_port": 2322
+                  }
+            
+              - path: /etc/trustfleet/golden_pcrs.json
+                owner: root:root
+                permissions: '0644'
+                content: |
+                  {"0":"1e705ab883109837e1620b43022ac02d262a72daee469645724f51ee0e7d56e7","1":"3c54482c845c4372f9d5c3b21f0c441f8d92242027662ff97da5fa80fc3a87e2","4":"a2509e436976e6fed6b13893d172e3bb8855e3fa8c172c94c4980c5d4c127bd9","7":"056868499958370fc7545005accdcaddb1d8cf8656f532dc99469a9e00238497"}
+            
+              - path: /etc/trustfleet/ca.crt
+                owner: root:root
+                permissions: '0644'
+                content: |
+                  -----BEGIN CERTIFICATE-----
+                  MIIFRzCCAy+gAwIBAgIUZZO5+k0batSA4XDirDMIhqowboAwDQYJKoZIhvcNAQEL
+                  BQAwOjETMBEGA1UECgwKVHJ1c3RGbGVldDEjMCEGA1UEAwwaVHJ1c3RGbGVldCBP
+                  ZmZsaW5lIFJvb3QgQ0EwHhcNMjYxMDE5MjA1NjE2WhcNMzYxMDE2MjA1NjE2WjA6
+                  MRMwEQYDVQQKDApUcnVzdEZsZWV0MSMwIQYDVQQDDBpUcnVzdEZsZWV0IE9mZmxp
+                  bmUgUm9vdCBDQTCCAiIwDQYJKoZIhvcNAQEBBQADggIPADCCAgoCggIBAMz585pL
+                  qrtsyKpFrWljZCcOk0Kj5i3I8Zc3K1cOJ6ymrwpVtelVmiWegWGSuOk4bVO5VJkx
+                  XGBgHxLfpkTJWi9RKaWP+Eu/9HTV+QD7fgztbMbczyJHsGZeCXtVrjmVhHTBSTR6
+                  N2qZ7uxuyN339+AH5+Z3UHaP5pyO0w53FYIXsjdkq5ODrQqhh2CGrARd0WpRq5Ut
+                  QFAVTiDyjdPufsOGV3P2Z/UTbxuDRxXVwLov14bhLteUKTxmq7atHiErhPllr3f7
+                  2ereF9bjhn0ZAA9R3Ga/xWb3oqTJL2UK76XPMIfto66c/tXJTsegTGLtGDEBOX9d
+                  mWl7Oxzi9VATQBPL2gViogZoss/DXFYq8vUIDtwCO14E/oVjZmSYBXX4rpkSaTGw
+                  g/SE7FR5bY50mdINWnU+XMENhee2unh2JF2v71XCJKYgBxtBmMkBbZLnsvSnjOwE
+                  YV5d9dKnc7ke/lYwWl5+ks7rQb6OT2Rt2ywd3XZKoiXoyvA1B8ieQlC8DqZxK7sy
+                  eooiJ1VXuCbldCuF4Lrf4/uDxrPUZB94NZfRO2+TB54dvPHq3ewYUPE+cXAb6krJ
+                  2mb9RJAcJf7hhXA1nIJuWHYecrDOQj8VOvXDabs2grONQvnkqA3OliCG6t5EobzT
+                  f3GE+G0iEkBTuzmVNlyerGBS5BszYVxLFDlLAgMBAAGjRTBDMBIGA1UdEwEB/wQI
+                  MAYBAf8CAQEwDgYDVR0PAQH/BAQDAgEGMB0GA1UdDgQWBBQdwLTn0LQ2rkVyDhzV
+                  TLuDNWm3YDANBgkqhkiG9w0BAQsFAAOCAgEAzMf3/jND3Mfv/fbSmh+Bxs4KKi/X
+                  5TcCO0WR0s2KE9IPK+O26Y2RNsjfdUvkjkUHzC2xdtGYyHNAOaGq5Hmi77yS9Moi
+                  1/Tlr9vJR5jhPsUnFfTclgxSq02bs9MFI52c6+v4PTCA8pUCO+cNVdMGAFRxvhsx
+                  SrLDQM3XecDXgZUxf6ZpQ19waKThUsvahqFIar6TvucRSRJ+bENbsgy2vghpIoRj
+                  0++h0F/FsChwr9UD/BJAEoi5Mj4BlqQHm3e9UB7EL/E5YKxffDDlWByJjtXxnLPW
+                  Ndm9S11GcaXWOPfE9PNpFlBGpwCrvKh/v1eHeHY/pktlHqB6yr2+aVf6qL9kmQle
+                  J0a7dmUnioB8WXBA+9SSQ1JMyA83zgcEXqYnDd3sTHYTenDSeAFrWGn+be9TMgKf
+                  uLjCOlPdCcgQ4oiyzugNYRM81s3WOjl/jnODTfkaOozlsgB9BV6ojuMAR2+1qfTb
+                  ebakGD+OpZpstVmd3hqwnAjVwcvtt696Fq+8+lfZE4rCnZ0c5SwLILuV32EXjW28
+                  K7KULR3tF7nNZKiAx33TTMkcK6bWJYUJ92BK1eaUXCUMErmYTVLjc8ZCamyXQbuI
+                  6LOcuaG2OXMiuVaWqGOoNKxPD93+iHCtjaW214mB8Ag8+FMtOCNZ90nqwFyeu7GC
+                  jFB4wWWYAk6l4l0=
+                  -----END CERTIFICATE-----
+                  
+            
+              - path: /etc/trustfleet/measurements.txt
+                owner: root:root
+                permissions: '0600'
+                content: |
+                  # A tampered kernel measurement produces a different PCR 4 value.
+                  0:firmware:UEFI:firmware-v1
+                  1:bootloader:GRUB:2.12-trustfleet
+                  4:kernel:KERNEL:6.8.0-40-tampered-by-attacker
+                  7:secureboot:SecureBoot:enabled
+                  
+            
+              - path: /usr/local/bin/trustfleet-enroll.py
+                owner: root:root
+                permissions: '0755'
+                content: |
+                  #!/usr/bin/env python3
+                  """TrustFleet first-boot enrollment client.
+                  
+                  Runs inside the node (cloud-init, Kickstart %post, or an operator shell):
+                  
+                  1. reset the software TPM and extend PCRs 0/1/4/7 from ``measurements.txt``
+                  2. create an RSA attestation key (AK) and a 3072-bit TLS key + CSR
+                  3. request a nonce, quote the PCRs with the AK, and POST CSR + quote to the CA
+                  4. persist the issued leaf, chain, agent config, and enrollment status
+                  
+                  Only stdlib + tpm2-tools + openssl are required so the same script runs on
+                  Ubuntu and Fedora without extra Python packages.
+                  """
+                  
+                  from __future__ import annotations
+                  
+                  import argparse
+                  import base64
+                  import contextlib
+                  import hashlib
+                  import json
+                  import logging
+                  import os
+                  import shutil
+                  import signal
+                  import socket
+                  import ssl
+                  import subprocess
+                  import sys
+                  import time
+                  import urllib.error
+                  import urllib.request
+                  from pathlib import Path
+                  
+                  LOG = logging.getLogger("trustfleet.enroll")
+                  PCRS = (0, 1, 4, 7)
+                  SWTPM_UNIT = "swtpm-trustfleet.service"
+                  
+                  
+                  class EnrollmentError(Exception):
+                      def __init__(self, code: str, detail: str):
+                          super().__init__(f"{code}: {detail}")
+                          self.code = code
+                          self.detail = detail
+                  
+                  
+                  def log(event: str, **fields: object) -> None:
+                      payload = {"event": event, **fields}
+                      LOG.info(json.dumps(payload, sort_keys=True))
+                      print(json.dumps(payload, sort_keys=True), flush=True)
+                  
+                  
+                  def run(cmd: list[str], *, env: dict[str, str] | None = None, check: bool = True) -> str:
+                      proc = subprocess.run(cmd, capture_output=True, text=True, env=env, check=False)
+                      if check and proc.returncode != 0:
+                          raise EnrollmentError(
+                              "COMMAND_FAILED",
+                              f"{' '.join(cmd)} exited {proc.returncode}: {proc.stderr.strip() or proc.stdout.strip()}",
+                          )
+                      return proc.stdout
+                  
+                  
+                  def port_open(port: int, host: str = "127.0.0.1", timeout: float = 0.5) -> bool:
+                      try:
+                          with socket.create_connection((host, port), timeout=timeout):
+                              return True
+                      except OSError:
+                          return False
+                  
+                  
+                  def wait_port(port: int, timeout: float = 30.0) -> None:
+                      deadline = time.time() + timeout
+                      while time.time() < deadline:
+                          if port_open(port):
+                              return
+                          time.sleep(0.2)
+                      raise EnrollmentError("TPM_START_FAILED", f"swtpm did not listen on 127.0.0.1:{port}")
+                  
+                  
+                  def swtpm_unit_available() -> bool:
+                      if not Path("/run/systemd/system").exists():
+                          return False
+                      proc = subprocess.run(
+                          ["systemctl", "cat", SWTPM_UNIT], capture_output=True, text=True, check=False
+                      )
+                      return proc.returncode == 0
+                  
+                  
+                  def reset_swtpm(cfg: dict) -> None:
+                      """Start a fresh software TPM so each enrollment is a deterministic boot."""
+                      state = Path(cfg["tpm_state_dir"])
+                      port = int(cfg["swtpm_port"])
+                      ctrl = int(cfg["swtpm_ctrl_port"])
+                      if swtpm_unit_available():
+                          subprocess.run(["systemctl", "stop", SWTPM_UNIT], check=False, capture_output=True)
+                          shutil.rmtree(state, ignore_errors=True)
+                          state.mkdir(parents=True, exist_ok=True)
+                          proc = subprocess.run(
+                              ["systemctl", "start", SWTPM_UNIT], capture_output=True, text=True, check=False
+                          )
+                          if proc.returncode != 0:
+                              raise EnrollmentError("TPM_START_FAILED", proc.stderr.strip())
+                      else:
+                          pid_file = state / "swtpm.pid"
+                          if pid_file.exists():
+                              with contextlib.suppress(ValueError, ProcessLookupError):
+                                  os.kill(int(pid_file.read_text().strip()), signal.SIGTERM)
+          [32m+[0m[0m                   deadline = time.time() + 10
+          [32m+[0m[0m                   while time.time() < deadline and port_open(port):
+          [32m+[0m[0m                       time.sleep(0.1)
+                              pid_file.unlink(missing_ok=True)
+                          shutil.rmtree(state, ignore_errors=True)
+                          state.mkdir(parents=True, exist_ok=True)
+                          proc = subprocess.Popen(
+                              [
+                                  "swtpm",
+                                  "socket",
+                                  "--tpm2",
+                                  "--tpmstate",
+                                  f"dir={state}",
+                                  "--ctrl",
+                                  f"type=tcp,port={ctrl}",
+                                  "--server",
+                                  f"type=tcp,port={port}",
+                                  "--flags",
+                                  "not-need-init,startup-clear",
+                              ],
+                              stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL,
+                              start_new_session=True,
+                          )
+                          pid_file.write_text(str(proc.pid))
+                      wait_port(port)
+          [32m+[0m[0m           wait_tpm_ready(cfg)
+                  
+                  
+          [32m+[0m[0m       def wait_tpm_ready(cfg: dict, timeout: float = 30.0) -> None:
+          [32m+[0m[0m           env = tpm_env(cfg)
+          [32m+[0m[0m           deadline = time.time() + timeout
+          [32m+[0m[0m           while time.time() < deadline:
+          [32m+[0m[0m               proc = subprocess.run(
+          [32m+[0m[0m                   ["tpm2_getcap", "properties-fixed"],
+          [32m+[0m[0m                   capture_output=True,
+          [32m+[0m[0m                   text=True,
+          [32m+[0m[0m                   env=env,
+          [32m+[0m[0m                   check=False,
+          [32m+[0m[0m               )
+          [32m+[0m[0m               if proc.returncode == 0:
+          [32m+[0m[0m                   return
+          [32m+[0m[0m               time.sleep(0.2)
+          [32m+[0m[0m           raise EnrollmentError("TPM_START_FAILED", "software TPM did not answer TPM2_GetCapability")
+          [32m+[0m[0m       
+          [32m+[0m[0m       
+                  def tpm_env(cfg: dict) -> dict[str, str]:
+                      env = os.environ.copy()
+                      env["TPM2TOOLS_TCTI"] = f"swtpm:host=127.0.0.1,port={cfg['swtpm_port']}"
+                      return env
+                  
+                  
+                  def tpm(cfg: dict, *args: str) -> str:
+                      return run(["tpm2_" + args[0], *args[1:]], env=tpm_env(cfg))
+                  
+                  
+                  def read_measurements(path: Path) -> list[tuple[int, str]]:
+                      events: list[tuple[int, str]] = []
+                      for raw in path.read_text().splitlines():
+                          line = raw.strip()
+                          if not line or line.startswith("#"):
+                              continue
+                          try:
+                              index, data = line.split(":", 1)
+                          except ValueError as exc:
+                              raise EnrollmentError("MEASUREMENTS_MALFORMED", line) from exc
+                          pcr = int(index)
+                          if pcr not in PCRS:
+                              raise EnrollmentError("MEASUREMENTS_MALFORMED", f"unexpected PCR {pcr}")
+                          if not data:
+                              raise EnrollmentError("MEASUREMENTS_MALFORMED", "empty measurement")
+                          events.append((pcr, data))
+                      if not events:
+                          raise EnrollmentError("MEASUREMENTS_MALFORMED", "no measurements found")
+                      return events
+                  
+                  
+                  def extend_pcrs(cfg: dict, measurements: Path) -> dict[str, str]:
+                      for pcr, data in read_measurements(measurements):
+                          digest = hashlib.sha256(data.encode()).hexdigest()
+                          tpm(cfg, "pcrextend", f"{pcr}:sha256={digest}")
+                      output = tpm(cfg, "pcrread", "sha256:" + ",".join(str(p) for p in PCRS))
+                      values = parse_pcrread(output)
+                      log("pcr_extended", measurements=str(measurements), pcrs=values)
+                      return values
+                  
+                  
+                  def parse_pcrread(output: str) -> dict[str, str]:
+                      values: dict[str, str] = {}
+                      for line in output.splitlines():
+                          parts = line.replace(":", " ").split()
+                          if len(parts) == 2 and parts[0].isdigit() and parts[1].startswith("0x"):
+                              values[parts[0]] = parts[1][2:].lower()
+                      return values
+                  
+                  
+                  def tpm_setup(cfg: dict, work: Path) -> tuple[Path, Path]:
+                      env = tpm_env(cfg)
+                      run(["tpm2_flushcontext", "-t"], env=env, check=False)
+                      run(["tpm2_startup", "-c"], env=env, check=False)
+                      tpm(
+                          cfg,
+                          "createprimary",
+                          "-C",
+                          "o",
+                          "-c",
+                          str(work / "primary.ctx"),
+                          "-G",
+                          "rsa",
+                          "-g",
+                          "sha256",
+                      )
+                      run(["tpm2_flushcontext", "-t"], env=env, check=False)
+                      # tpm2_createak's default template carries an adminWithPolicy that swtpm
+                      # rejects without a policy session. An explicit AK template is equivalent
+                      # and works on both swtpm and a real TPM.
+                      tpm(
+                          cfg,
+                          "create",
+                          "-C",
+                          str(work / "primary.ctx"),
+                          "-G",
+                          "rsa2048:rsassa-sha256:null",
+                          "-g",
+                          "sha256",
+                          "-u",
+                          str(work / "ak.pub"),
+                          "-r",
+                          str(work / "ak.priv"),
+                          "-a",
+                          "fixedtpm|fixedparent|sensitivedataorigin|userwithauth|restricted|sign",
+                          "-c",
+                          str(work / "ak.ctx"),
+                      )
+                      run(["tpm2_flushcontext", "-t"], env=env, check=False)
+                      tpm(
+                          cfg,
+                          "readpublic",
+                          "-c",
+                          str(work / "ak.ctx"),
+                          "-f",
+                          "pem",
+                          "-o",
+                          str(work / "ak.pem"),
+                      )
+                      run(["tpm2_flushcontext", "-t"], env=env, check=False)
+                      ak_pem = work / "ak.pem"
+                      if not ak_pem.exists() or not ak_pem.read_text().startswith("-----BEGIN PUBLIC KEY-----"):
+                          raise EnrollmentError(
+                              "AK_EXPORT_FAILED", "tpm2_readpublic did not produce a PEM public key"
+                          )
+                      return work / "ak.ctx", ak_pem
+                  
+                  
+                  def make_key_and_csr(node_id: str, pki_dir: Path, work: Path) -> tuple[Path, Path, Path]:
+                      key = pki_dir / "node.key"
+                      csr = work / "node.csr"
+                      if key.exists():
+                          key.unlink()
+                      run(
+                          [
+                              "openssl",
+                              "genpkey",
+                              "-algorithm",
+                              "RSA",
+                              "-pkeyopt",
+                              "rsa_keygen_bits:3072",
+                              "-out",
+                              str(key),
+                          ]
+                      )
+                      key.chmod(0o600)
+                      run(
+                          [
+                              "openssl",
+                              "req",
+                              "-new",
+                              "-sha256",
+                              "-key",
+                              str(key),
+                              "-subj",
+                              f"/O=TrustFleet Fleet/CN={node_id}",
+                              "-addext",
+                              f"subjectAltName=URI:trustfleet://fleet/{node_id}",
+                              "-out",
+                              str(csr),
+                          ]
+                      )
+                      return key, csr, key
+                  
+                  
+                  def http_post(url: str, payload: dict, ca_path: Path, timeout: int = 20) -> dict:
+                      if not ca_path.exists() or ca_path.stat().st_size < 100:
+                          raise EnrollmentError("CA_BUNDLE_MISSING", f"trust anchor not found at {ca_path}")
+                      context = ssl.create_default_context(cafile=str(ca_path))
+                      request = urllib.request.Request(
+                          url,
+                          data=json.dumps(payload).encode(),
+                          headers={"Content-Type": "application/json"},
+                          method="POST",
+                      )
+                      with urllib.request.urlopen(request, context=context, timeout=timeout) as response:
+                          return json.loads(response.read())
+                  
+                  
+                  def post_with_retry(url: str, payload: dict, ca_path: Path, attempts: int = 120) -> dict:
+                      last: Exception | None = None
+                      for attempt in range(attempts):
+                          try:
+                              return http_post(url, payload, ca_path)
+                          except urllib.error.HTTPError as exc:
+                              body = exc.read().decode(errors="replace")
+                              try:
+                                  parsed = json.loads(body)
+                              except json.JSONDecodeError:
+                                  parsed = {"error_code": f"HTTP_{exc.code}", "detail": body}
+                              raise EnrollmentError(
+                                  parsed.get("error_code", f"HTTP_{exc.code}"),
+                                  parsed.get("detail", body),
+                              ) from exc
+                          except (urllib.error.URLError, TimeoutError, ConnectionError) as exc:
+                              last = exc
+                              time.sleep(min(2.0, 0.5 + attempt * 0.1))
+                      raise EnrollmentError("CONTROL_PLANE_UNREACHABLE", str(last))
+                  
+                  
+                  def quote(cfg: dict, work: Path, nonce_hex: str) -> tuple[bytes, bytes, bytes]:
+                      tpm(
+                          cfg,
+                          "quote",
+                          "-c",
+                          str(work / "ak.ctx"),
+                          "-l",
+                          "sha256:0,1,4,7",
+                          "-q",
+                          nonce_hex,
+                          "-m",
+                          str(work / "quote.msg"),
+                          "-s",
+                          str(work / "quote.sig"),
+                          "-o",
+                          str(work / "pcr.bin"),
+                          "-g",
+                          "sha256",
+                          "-F",
+                          "values",
+                      )
+                      return (
+                          (work / "quote.msg").read_bytes(),
+                          (work / "quote.sig").read_bytes(),
+                          (work / "pcr.bin").read_bytes(),
+                      )
+                  
+                  
+                  def cert_needs_rotation(cert: Path, renew_before_seconds: int) -> bool:
+                      if not cert.exists():
+                          return True
+                      proc = subprocess.run(
+                          ["openssl", "x509", "-checkend", str(renew_before_seconds), "-noout", "-in", str(cert)],
+                          capture_output=True,
+                          text=True,
+                          check=False,
+                      )
+                      return proc.returncode != 0
+                  
+                  
+                  def write_status(pki_dir: Path, payload: dict) -> None:
+                      pki_dir.mkdir(parents=True, exist_ok=True)
+                      (pki_dir / "last-enrollment.json").write_text(json.dumps(payload, indent=2) + "\n")
+                  
+                  
+                  def enroll(cfg: dict, *, force: bool = False, measurements: Path | None = None) -> int:
+                      node_id = cfg["node_id"]
+                      pki_dir = Path(cfg["pki_dir"])
+                      pki_dir.mkdir(parents=True, exist_ok=True)
+                      os.chmod(pki_dir, 0o700)
+                      work = Path(cfg["tpm_state_dir"]).parent / "enroll-work"
+                      shutil.rmtree(work, ignore_errors=True)
+                      work.mkdir(parents=True, exist_ok=True)
+                  
+                      measurement_file = measurements or Path(
+                          cfg.get("measurements_file", "/etc/trustfleet/measurements.txt")
+                      )
+                      ca_path = Path(cfg.get("ca_cert", "/etc/trustfleet/ca.crt"))
+                      renew_window = int(cfg.get("renew_before_seconds", 6 * 3600))
+                      if not force and cert_needs_rotation(pki_dir / "node.crt", renew_window) is False:
+                          log("rotation_skipped", node_id=node_id, reason="outside renewal window")
+                          return 0
+                  
+          [31m-[0m[0m           started = time.time()
+          [32m+[0m[0m           started = time.perf_counter()
+                      reset_swtpm(cfg)
+                      pcrs = extend_pcrs(cfg, measurement_file)
+                      _ak_ctx, ak_pem = tpm_setup(cfg, work)
+                      key, csr, _ = make_key_and_csr(node_id, pki_dir, work)
+                      csr_pem = csr.read_text()
+                      base = cfg["control_plane_url"].rstrip("/")
+                  
+          [32m+[0m[0m           nonce_started = time.perf_counter()
+                      nonce = post_with_retry(f"{base}/v1/nonce", {"node_id": node_id}, ca_path)
+          [32m+[0m[0m           nonce_ms = (time.perf_counter() - nonce_started) * 1000
+                      log("nonce_issued", node_id=node_id, expires_at=nonce["expires_at"])
+          [32m+[0m[0m           quote_started = time.perf_counter()
+                      quote_msg, quote_sig, pcr_bin = quote(cfg, work, nonce["nonce"])
+          [32m+[0m[0m           quote_ms = (time.perf_counter() - quote_started) * 1000
+                  
+                      payload = {
+                          "node_id": node_id,
+                          "csr_pem": csr_pem,
+                          "ak_pub_pem": ak_pem.read_text(),
+                          "quote_msg_b64": base64.b64encode(quote_msg).decode(),
+                          "quote_sig_b64": base64.b64encode(quote_sig).decode(),
+                          "pcr_bin_b64": base64.b64encode(pcr_bin).decode(),
+                          "nonce": nonce["nonce"],
+                      }
+          [32m+[0m[0m           enroll_started = time.perf_counter()
+                      try:
+                          result = post_with_retry(f"{base}/v1/enroll", payload, ca_path)
+                      except EnrollmentError as exc:
+                          write_status(
+                              pki_dir,
+                              {
+                                  "node_id": node_id,
+                                  "status": "REJECTED",
+                                  "error_code": exc.code,
+                                  "detail": exc.detail,
+                                  "pcrs": pcrs,
+                                  "timestamp": int(time.time()),
+                              },
+                          )
+                          log(
+                              "enrollment_rejected",
+                              node_id=node_id,
+                              error_code=exc.code,
+                              detail=exc.detail,
+                              pcrs=pcrs,
+                          )
+                          print(f"{exc.code} node={node_id} detail={exc.detail}", flush=True)
+                          return 1
+                  
+          [32m+[0m[0m           enroll_ms = (time.perf_counter() - enroll_started) * 1000
+          [32m+[0m[0m           total_ms = (time.perf_counter() - started) * 1000
+                      (pki_dir / "node.crt.tmp").write_text(result["certificate_pem"])
+                      (pki_dir / "node.crt.tmp").replace(pki_dir / "node.crt")
+                      (pki_dir / "chain.pem").write_text(result["chain_pem"])
+          [31m-[0m[0m           (pki_dir / "node-fullchain.pem").write_text(
+          [31m-[0m[0m               result["certificate_pem"] + result["chain_pem"]
+          [31m-[0m[0m           )
+          [32m+[0m[0m           (pki_dir / "node-fullchain.pem").write_text(result["certificate_pem"] + result["chain_pem"])
+                      shutil.copyfile(ak_pem, pki_dir / "ak.pem")
+                  
+                      agent = {
+                          "node_id": node_id,
+                          "control_plane_url": cfg["control_plane_url"],
+          [31m-[0m[0m               "cert_path": str(pki_dir / "node.crt"),
+          [32m+[0m[0m               "cert_path": str(pki_dir / "node-fullchain.pem"),
+                          "key_path": str(key),
+                          "ca_path": str(ca_path),
+                          "ak_path": str(pki_dir / "ak.pem"),
+                          "status_path": str(pki_dir / "last-enrollment.json"),
+                          "renew_before_seconds": renew_window,
+                          "enroll_command": [
+                              sys.executable,
+                              "/usr/local/bin/trustfleet-enroll.py",
+                              "--config",
+                              str(cfg.get("config_path", "/etc/trustfleet/node.json")),
+                              "--force",
+                          ],
+                      }
+                      (pki_dir / "agent.json").write_text(json.dumps(agent, indent=2) + "\n")
+                      Path("/etc/trustfleet/agent.json").write_text(json.dumps(agent, indent=2) + "\n")
+          [32m+[0m[0m           Path("/var/lib/trustfleet").mkdir(parents=True, exist_ok=True)
+                      Path("/var/lib/trustfleet/enrolled").touch()
+          [31m-[0m[0m           elapsed_ms = int((time.time() - started) * 1000)
+          [32m+[0m[0m           elapsed_ms = int(total_ms)
+          [32m+[0m[0m           timings = result.get("timings", {})
+                      write_status(
+                          pki_dir,
+                          {
+                              "node_id": node_id,
+                              "status": "ISSUED",
+                              "serial": result["serial"],
+                              "not_after": result["not_after"],
+                              "pcrs": pcrs,
+                              "elapsed_ms": elapsed_ms,
+                              "timestamp": int(time.time()),
+                          },
+                      )
+                      log(
+                          "enrollment_issued",
+                          node_id=node_id,
+                          serial=result["serial"],
+                          not_after=result["not_after"],
+                          elapsed_ms=elapsed_ms,
+                      )
+          [32m+[0m[0m           log(
+          [32m+[0m[0m               "bench_enrollment",
+          [32m+[0m[0m               node_id=node_id,
+          [32m+[0m[0m               serial=result["serial"],
+          [32m+[0m[0m               nonce_ms=round(nonce_ms, 3),
+          [32m+[0m[0m               quote_ms=round(quote_ms, 3),
+          [32m+[0m[0m               quote_verify_ms=round(float(timings.get("quote_verify_ms", 0.0)), 3),
+          [32m+[0m[0m               csr_sign_ms=round(float(timings.get("csr_sign_ms", 0.0)), 3),
+          [32m+[0m[0m               enroll_ms=round(enroll_ms, 3),
+          [32m+[0m[0m               total_ms=round(total_ms, 3),
+          [32m+[0m[0m           )
+                      print(
+                          f"ISSUED node={node_id} serial={result['serial']} not_after={result['not_after']}",
+                          flush=True,
+                      )
+                      return 0
+                  
+                  
+                  def main(argv: list[str] | None = None) -> int:
+                      parser = argparse.ArgumentParser(description=__doc__)
+                      parser.add_argument("--config", required=True, type=Path)
+                      parser.add_argument("--rotate", action="store_true")
+                      parser.add_argument("--force", action="store_true")
+                      parser.add_argument("--measurements", type=Path)
+                      args = parser.parse_args(argv)
+                  
+                      logging.basicConfig(level=logging.INFO, format="%(message)s")
+                      try:
+                          cfg = json.loads(args.config.read_text())
+                      except (OSError, json.JSONDecodeError) as exc:
+                          print(f"CONFIG_ERROR: {exc}", file=sys.stderr)
+                          return 2
+                      cfg["config_path"] = str(args.config)
+                      if (
+                          args.rotate
+                          and not args.force
+                          and not cert_needs_rotation(
+                              Path(cfg["pki_dir"]) / "node.crt", int(cfg.get("renew_before_seconds", 6 * 3600))
+                          )
+                      ):
+                          log("rotation_skipped", node_id=cfg.get("node_id"), reason="outside renewal window")
+                          return 0
+                      force = args.force or args.rotate
+                      try:
+                          return enroll(cfg, force=force, measurements=args.measurements)
+                      except EnrollmentError as exc:
+                          log("enrollment_error", node_id=cfg.get("node_id"), error_code=exc.code, detail=exc.detail)
+                          print(f"{exc.code} detail={exc.detail}", file=sys.stderr)
+                          return 1
+                  
+                  
+                  if __name__ == "__main__":
+                      raise SystemExit(main())
+                  
+            
+              - path: /etc/systemd/system/swtpm-trustfleet.service
+                owner: root:root
+                permissions: '0644'
+                content: |
+                  [Unit]
+                  Description=Software TPM 2.0 for TrustFleet (container/on-prem stand-in)
+                  After=network.target
+            
+                  [Service]
+                  Type=simple
+                  ExecStartPre=/bin/mkdir -p /var/lib/trustfleet/tpm
+                  ExecStart=/usr/bin/swtpm socket --tpm2 --tpmstate dir=/var/lib/trustfleet/tpm \
+                    --ctrl type=tcp,port=2322 --server type=tcp,port=2321 \
+                    --flags not-need-init,startup-clear
+                  Restart=on-failure
+            
+                  [Install]
+                  WantedBy=multi-user.target
+            
+              - path: /etc/systemd/system/trustfleet-enroll.service
+                owner: root:root
+                permissions: '0644'
+                content: |
+                  [Unit]
+                  Description=TrustFleet first-boot TPM2 attested enrollment
+                  Wants=network.target swtpm-trustfleet.service
+                  After=network.target swtpm-trustfleet.service
+                  Before=trustfleet-agent.service
+                  ConditionPathExists=!/var/lib/trustfleet/enrolled
+            
+                  [Service]
+                  Type=oneshot
+                  RemainAfterExit=yes
+                  ExecStart=/usr/bin/python3 /usr/local/bin/trustfleet-enroll.py --config /etc/trustfleet/node.json
+                  TimeoutStartSec=300
+            
+                  [Install]
+                  WantedBy=multi-user.target
+            
+              - path: /etc/systemd/system/trustfleet-agent.service
+                owner: root:root
+                permissions: '0644'
+                content: |
+                  [Unit]
+                  Description=TrustFleet mTLS node agent
+                  Requires=trustfleet-enroll.service
+                  After=trustfleet-enroll.service network.target
+                  Wants=network.target
+            
+                  [Service]
+                  Type=simple
+                  ExecStart=/usr/local/bin/trustfleet-agent --config /etc/trustfleet/agent.json
+                  Restart=on-failure
+                  RestartSec=5
+                  User=root
+            
+                  [Install]
+                  WantedBy=multi-user.target
+            
+              - path: /etc/systemd/system/trustfleet-rotate.service
+                owner: root:root
+                permissions: '0644'
+                content: |
+                  [Unit]
+                  Description=TrustFleet certificate rotation check
+                  Requires=trustfleet-enroll.service
+            
+                  [Service]
+                  Type=oneshot
+                  ExecStart=/usr/bin/python3 /usr/local/bin/trustfleet-enroll.py \
+                    --config /etc/trustfleet/node.json --rotate
+                  TimeoutStartSec=300
+            
+              - path: /etc/systemd/system/trustfleet-rotate.timer
+                owner: root:root
+                permissions: '0644'
+                content: |
+                  [Unit]
+                  Description=Check TrustFleet certificate renew window hourly
+            
+                  [Timer]
+                  OnBootSec=30min
+                  OnUnitActiveSec=1h
+                  Persistent=true
+            
+                  [Install]
+                  WantedBy=timers.target
+            
+            runcmd:
+              - [systemctl, daemon-reload]
+              - [systemctl, enable, swtpm-trustfleet.service]
+              - [systemctl, start, swtpm-trustfleet.service]
+              - [systemctl, enable, trustfleet-agent.service]
+              - [systemctl, enable, --now, trustfleet-enroll.service]
+              - [systemctl, enable, --now, trustfleet-rotate.timer]
+            
+            final_message: "TrustFleet node trustfleet-node-tampered first boot complete"
+        EOT
+      [33m~[0m[0m content_base64sha256 = "eac7HSE1A8jK+86/0LZA9Nggd76zHIwlryaZdv80zS0=" -> (known after apply)
+      [33m~[0m[0m content_base64sha512 = "t6YIzikfiaDXDVFVWrGajQwvuw+UXx/+gARRatfjhO/gk82Xu4LbtS1TMndtkTE/Wl/+qrvbcJCcX5Yo5nr3og==" -> (known after apply)
+      [33m~[0m[0m content_md5          = "228662d34ec76a16463fb2c4c34a5396" -> (known after apply)
+      [33m~[0m[0m content_sha1         = "480e6c8ca93f7c1f868f81f655819cf04561a9c9" -> (known after apply)
+      [33m~[0m[0m content_sha256       = "79a73b1d213503c8cafbcebfd0b640f4d82077beb31c8c25af269976ff34cd2d" -> (known after apply)
+      [33m~[0m[0m content_sha512       = "b7a608ce291f89a0d70d51555ab19a8d0c2fbb0f945f1ffe8004516ad7e384efe093cd97bb82dbb52d5332776d91313f5a5ffeaabbdb70909c5f9628e67af7a2" -> (known after apply)
+      [33m~[0m[0m id                   = "480e6c8ca93f7c1f868f81f655819cf04561a9c9" -> (known after apply)
+        [90m# (3 unchanged attributes hidden)[0m[0m
+    }
+
+[1m  # module.onprem.local_file.ubuntu_user_data[0m must be [1m[31mreplaced[0m
+[0m[31m-[0m/[32m+[0m[0m resource "local_file" "ubuntu_user_data" {
+      [33m~[0m[0m content              = <<-EOT [31m# forces replacement[0m[0m
+            #cloud-config
+            # TrustFleet first-boot provisioning for Ubuntu 24.04.
+            # Rendered by Terraform modules/node and modules/onprem_target from the same file.
+            hostname: trustfleet-node-ubuntu
+            fqdn: trustfleet-node-ubuntu.fleet.local
+            manage_etc_hosts: false
+            preserve_hostname: true
+            
+            package_update: true
+            packages:
+              - ca-certificates
+              - curl
+              - jq
+              - openssl
+              - python3
+              - swtpm
+              - swtpm-tools
+              - tpm2-tools
+            
+            write_files:
+              - path: /etc/trustfleet/node.json
+                owner: root:root
+                permissions: '0600'
+                content: |
+                  {
+                    "node_id": "trustfleet-node-ubuntu",
+                    "node_role": "worker",
+                    "control_plane_url": "https://edge:8443",
+                    "ca_url": "https://edge:8443",
+                    "ca_cert": "/etc/trustfleet/ca.crt",
+                    "measurements_file": "/etc/trustfleet/measurements.txt",
+                    "expected_pcrs": {"0":"1e705ab883109837e1620b43022ac02d262a72daee469645724f51ee0e7d56e7","1":"3c54482c845c4372f9d5c3b21f0c441f8d92242027662ff97da5fa80fc3a87e2","4":"a2509e436976e6fed6b13893d172e3bb8855e3fa8c172c94c4980c5d4c127bd9","7":"056868499958370fc7545005accdcaddb1d8cf8656f532dc99469a9e00238497"},
+                    "tpm_state_dir": "/var/lib/trustfleet/tpm",
+                    "pki_dir": "/var/lib/trustfleet/pki",
+                    "swtpm_port": 2321,
+                    "swtpm_ctrl_port": 2322
+                  }
+            
+              - path: /etc/trustfleet/golden_pcrs.json
+                owner: root:root
+                permissions: '0644'
+                content: |
+                  {"0":"1e705ab883109837e1620b43022ac02d262a72daee469645724f51ee0e7d56e7","1":"3c54482c845c4372f9d5c3b21f0c441f8d92242027662ff97da5fa80fc3a87e2","4":"a2509e436976e6fed6b13893d172e3bb8855e3fa8c172c94c4980c5d4c127bd9","7":"056868499958370fc7545005accdcaddb1d8cf8656f532dc99469a9e00238497"}
+            
+              - path: /etc/trustfleet/ca.crt
+                owner: root:root
+                permissions: '0644'
+                content: |
+                  -----BEGIN CERTIFICATE-----
+                  MIIFRzCCAy+gAwIBAgIUZZO5+k0batSA4XDirDMIhqowboAwDQYJKoZIhvcNAQEL
+                  BQAwOjETMBEGA1UECgwKVHJ1c3RGbGVldDEjMCEGA1UEAwwaVHJ1c3RGbGVldCBP
+                  ZmZsaW5lIFJvb3QgQ0EwHhcNMjYxMDE5MjA1NjE2WhcNMzYxMDE2MjA1NjE2WjA6
+                  MRMwEQYDVQQKDApUcnVzdEZsZWV0MSMwIQYDVQQDDBpUcnVzdEZsZWV0IE9mZmxp
+                  bmUgUm9vdCBDQTCCAiIwDQYJKoZIhvcNAQEBBQADggIPADCCAgoCggIBAMz585pL
+                  qrtsyKpFrWljZCcOk0Kj5i3I8Zc3K1cOJ6ymrwpVtelVmiWegWGSuOk4bVO5VJkx
+                  XGBgHxLfpkTJWi9RKaWP+Eu/9HTV+QD7fgztbMbczyJHsGZeCXtVrjmVhHTBSTR6
+                  N2qZ7uxuyN339+AH5+Z3UHaP5pyO0w53FYIXsjdkq5ODrQqhh2CGrARd0WpRq5Ut
+                  QFAVTiDyjdPufsOGV3P2Z/UTbxuDRxXVwLov14bhLteUKTxmq7atHiErhPllr3f7
+                  2ereF9bjhn0ZAA9R3Ga/xWb3oqTJL2UK76XPMIfto66c/tXJTsegTGLtGDEBOX9d
+                  mWl7Oxzi9VATQBPL2gViogZoss/DXFYq8vUIDtwCO14E/oVjZmSYBXX4rpkSaTGw
+                  g/SE7FR5bY50mdINWnU+XMENhee2unh2JF2v71XCJKYgBxtBmMkBbZLnsvSnjOwE
+                  YV5d9dKnc7ke/lYwWl5+ks7rQb6OT2Rt2ywd3XZKoiXoyvA1B8ieQlC8DqZxK7sy
+                  eooiJ1VXuCbldCuF4Lrf4/uDxrPUZB94NZfRO2+TB54dvPHq3ewYUPE+cXAb6krJ
+                  2mb9RJAcJf7hhXA1nIJuWHYecrDOQj8VOvXDabs2grONQvnkqA3OliCG6t5EobzT
+                  f3GE+G0iEkBTuzmVNlyerGBS5BszYVxLFDlLAgMBAAGjRTBDMBIGA1UdEwEB/wQI
+                  MAYBAf8CAQEwDgYDVR0PAQH/BAQDAgEGMB0GA1UdDgQWBBQdwLTn0LQ2rkVyDhzV
+                  TLuDNWm3YDANBgkqhkiG9w0BAQsFAAOCAgEAzMf3/jND3Mfv/fbSmh+Bxs4KKi/X
+                  5TcCO0WR0s2KE9IPK+O26Y2RNsjfdUvkjkUHzC2xdtGYyHNAOaGq5Hmi77yS9Moi
+                  1/Tlr9vJR5jhPsUnFfTclgxSq02bs9MFI52c6+v4PTCA8pUCO+cNVdMGAFRxvhsx
+                  SrLDQM3XecDXgZUxf6ZpQ19waKThUsvahqFIar6TvucRSRJ+bENbsgy2vghpIoRj
+                  0++h0F/FsChwr9UD/BJAEoi5Mj4BlqQHm3e9UB7EL/E5YKxffDDlWByJjtXxnLPW
+                  Ndm9S11GcaXWOPfE9PNpFlBGpwCrvKh/v1eHeHY/pktlHqB6yr2+aVf6qL9kmQle
+                  J0a7dmUnioB8WXBA+9SSQ1JMyA83zgcEXqYnDd3sTHYTenDSeAFrWGn+be9TMgKf
+                  uLjCOlPdCcgQ4oiyzugNYRM81s3WOjl/jnODTfkaOozlsgB9BV6ojuMAR2+1qfTb
+                  ebakGD+OpZpstVmd3hqwnAjVwcvtt696Fq+8+lfZE4rCnZ0c5SwLILuV32EXjW28
+                  K7KULR3tF7nNZKiAx33TTMkcK6bWJYUJ92BK1eaUXCUMErmYTVLjc8ZCamyXQbuI
+                  6LOcuaG2OXMiuVaWqGOoNKxPD93+iHCtjaW214mB8Ag8+FMtOCNZ90nqwFyeu7GC
+                  jFB4wWWYAk6l4l0=
+                  -----END CERTIFICATE-----
+                  
+            
+              - path: /etc/trustfleet/measurements.txt
+                owner: root:root
+                permissions: '0600'
+                content: |
+                  # Cloud-init for Ubuntu nodes writes the measurements file here.
+                  # Format: one "<pcr>:<component>:<measurement>" line per simulated boot event.
+                  0:firmware:UEFI:firmware-v1
+                  1:bootloader:GRUB:2.12-trustfleet
+                  4:kernel:KERNEL:6.8.0-40-trustfleet
+                  7:secureboot:SecureBoot:enabled
+                  
+            
+              - path: /usr/local/bin/trustfleet-enroll.py
+                owner: root:root
+                permissions: '0755'
+                content: |
+                  #!/usr/bin/env python3
+                  """TrustFleet first-boot enrollment client.
+                  
+                  Runs inside the node (cloud-init, Kickstart %post, or an operator shell):
+                  
+                  1. reset the software TPM and extend PCRs 0/1/4/7 from ``measurements.txt``
+                  2. create an RSA attestation key (AK) and a 3072-bit TLS key + CSR
+                  3. request a nonce, quote the PCRs with the AK, and POST CSR + quote to the CA
+                  4. persist the issued leaf, chain, agent config, and enrollment status
+                  
+                  Only stdlib + tpm2-tools + openssl are required so the same script runs on
+                  Ubuntu and Fedora without extra Python packages.
+                  """
+                  
+                  from __future__ import annotations
+                  
+                  import argparse
+                  import base64
+                  import contextlib
+                  import hashlib
+                  import json
+                  import logging
+                  import os
+                  import shutil
+                  import signal
+                  import socket
+                  import ssl
+                  import subprocess
+                  import sys
+                  import time
+                  import urllib.error
+                  import urllib.request
+                  from pathlib import Path
+                  
+                  LOG = logging.getLogger("trustfleet.enroll")
+                  PCRS = (0, 1, 4, 7)
+                  SWTPM_UNIT = "swtpm-trustfleet.service"
+                  
+                  
+                  class EnrollmentError(Exception):
+                      def __init__(self, code: str, detail: str):
+                          super().__init__(f"{code}: {detail}")
+                          self.code = code
+                          self.detail = detail
+                  
+                  
+                  def log(event: str, **fields: object) -> None:
+                      payload = {"event": event, **fields}
+                      LOG.info(json.dumps(payload, sort_keys=True))
+                      print(json.dumps(payload, sort_keys=True), flush=True)
+                  
+                  
+                  def run(cmd: list[str], *, env: dict[str, str] | None = None, check: bool = True) -> str:
+                      proc = subprocess.run(cmd, capture_output=True, text=True, env=env, check=False)
+                      if check and proc.returncode != 0:
+                          raise EnrollmentError(
+                              "COMMAND_FAILED",
+                              f"{' '.join(cmd)} exited {proc.returncode}: {proc.stderr.strip() or proc.stdout.strip()}",
+                          )
+                      return proc.stdout
+                  
+                  
+                  def port_open(port: int, host: str = "127.0.0.1", timeout: float = 0.5) -> bool:
+                      try:
+                          with socket.create_connection((host, port), timeout=timeout):
+                              return True
+                      except OSError:
+                          return False
+                  
+                  
+                  def wait_port(port: int, timeout: float = 30.0) -> None:
+                      deadline = time.time() + timeout
+                      while time.time() < deadline:
+                          if port_open(port):
+                              return
+                          time.sleep(0.2)
+                      raise EnrollmentError("TPM_START_FAILED", f"swtpm did not listen on 127.0.0.1:{port}")
+                  
+                  
+                  def swtpm_unit_available() -> bool:
+                      if not Path("/run/systemd/system").exists():
+                          return False
+                      proc = subprocess.run(
+                          ["systemctl", "cat", SWTPM_UNIT], capture_output=True, text=True, check=False
+                      )
+                      return proc.returncode == 0
+                  
+                  
+                  def reset_swtpm(cfg: dict) -> None:
+                      """Start a fresh software TPM so each enrollment is a deterministic boot."""
+                      state = Path(cfg["tpm_state_dir"])
+                      port = int(cfg["swtpm_port"])
+                      ctrl = int(cfg["swtpm_ctrl_port"])
+                      if swtpm_unit_available():
+                          subprocess.run(["systemctl", "stop", SWTPM_UNIT], check=False, capture_output=True)
+                          shutil.rmtree(state, ignore_errors=True)
+                          state.mkdir(parents=True, exist_ok=True)
+                          proc = subprocess.run(
+                              ["systemctl", "start", SWTPM_UNIT], capture_output=True, text=True, check=False
+                          )
+                          if proc.returncode != 0:
+                              raise EnrollmentError("TPM_START_FAILED", proc.stderr.strip())
+                      else:
+                          pid_file = state / "swtpm.pid"
+                          if pid_file.exists():
+                              with contextlib.suppress(ValueError, ProcessLookupError):
+                                  os.kill(int(pid_file.read_text().strip()), signal.SIGTERM)
+          [32m+[0m[0m                   deadline = time.time() + 10
+          [32m+[0m[0m                   while time.time() < deadline and port_open(port):
+          [32m+[0m[0m                       time.sleep(0.1)
+                              pid_file.unlink(missing_ok=True)
+                          shutil.rmtree(state, ignore_errors=True)
+                          state.mkdir(parents=True, exist_ok=True)
+                          proc = subprocess.Popen(
+                              [
+                                  "swtpm",
+                                  "socket",
+                                  "--tpm2",
+                                  "--tpmstate",
+                                  f"dir={state}",
+                                  "--ctrl",
+                                  f"type=tcp,port={ctrl}",
+                                  "--server",
+                                  f"type=tcp,port={port}",
+                                  "--flags",
+                                  "not-need-init,startup-clear",
+                              ],
+                              stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL,
+                              start_new_session=True,
+                          )
+                          pid_file.write_text(str(proc.pid))
+                      wait_port(port)
+          [32m+[0m[0m           wait_tpm_ready(cfg)
+                  
+                  
+          [32m+[0m[0m       def wait_tpm_ready(cfg: dict, timeout: float = 30.0) -> None:
+          [32m+[0m[0m           env = tpm_env(cfg)
+          [32m+[0m[0m           deadline = time.time() + timeout
+          [32m+[0m[0m           while time.time() < deadline:
+          [32m+[0m[0m               proc = subprocess.run(
+          [32m+[0m[0m                   ["tpm2_getcap", "properties-fixed"],
+          [32m+[0m[0m                   capture_output=True,
+          [32m+[0m[0m                   text=True,
+          [32m+[0m[0m                   env=env,
+          [32m+[0m[0m                   check=False,
+          [32m+[0m[0m               )
+          [32m+[0m[0m               if proc.returncode == 0:
+          [32m+[0m[0m                   return
+          [32m+[0m[0m               time.sleep(0.2)
+          [32m+[0m[0m           raise EnrollmentError("TPM_START_FAILED", "software TPM did not answer TPM2_GetCapability")
+          [32m+[0m[0m       
+          [32m+[0m[0m       
+                  def tpm_env(cfg: dict) -> dict[str, str]:
+                      env = os.environ.copy()
+                      env["TPM2TOOLS_TCTI"] = f"swtpm:host=127.0.0.1,port={cfg['swtpm_port']}"
+                      return env
+                  
+                  
+                  def tpm(cfg: dict, *args: str) -> str:
+                      return run(["tpm2_" + args[0], *args[1:]], env=tpm_env(cfg))
+                  
+                  
+                  def read_measurements(path: Path) -> list[tuple[int, str]]:
+                      events: list[tuple[int, str]] = []
+                      for raw in path.read_text().splitlines():
+                          line = raw.strip()
+                          if not line or line.startswith("#"):
+                              continue
+                          try:
+                              index, data = line.split(":", 1)
+                          except ValueError as exc:
+                              raise EnrollmentError("MEASUREMENTS_MALFORMED", line) from exc
+                          pcr = int(index)
+                          if pcr not in PCRS:
+                              raise EnrollmentError("MEASUREMENTS_MALFORMED", f"unexpected PCR {pcr}")
+                          if not data:
+                              raise EnrollmentError("MEASUREMENTS_MALFORMED", "empty measurement")
+                          events.append((pcr, data))
+                      if not events:
+                          raise EnrollmentError("MEASUREMENTS_MALFORMED", "no measurements found")
+                      return events
+                  
+                  
+                  def extend_pcrs(cfg: dict, measurements: Path) -> dict[str, str]:
+                      for pcr, data in read_measurements(measurements):
+                          digest = hashlib.sha256(data.encode()).hexdigest()
+                          tpm(cfg, "pcrextend", f"{pcr}:sha256={digest}")
+                      output = tpm(cfg, "pcrread", "sha256:" + ",".join(str(p) for p in PCRS))
+                      values = parse_pcrread(output)
+                      log("pcr_extended", measurements=str(measurements), pcrs=values)
+                      return values
+                  
+                  
+                  def parse_pcrread(output: str) -> dict[str, str]:
+                      values: dict[str, str] = {}
+                      for line in output.splitlines():
+                          parts = line.replace(":", " ").split()
+                          if len(parts) == 2 and parts[0].isdigit() and parts[1].startswith("0x"):
+                              values[parts[0]] = parts[1][2:].lower()
+                      return values
+                  
+                  
+                  def tpm_setup(cfg: dict, work: Path) -> tuple[Path, Path]:
+                      env = tpm_env(cfg)
+                      run(["tpm2_flushcontext", "-t"], env=env, check=False)
+                      run(["tpm2_startup", "-c"], env=env, check=False)
+                      tpm(
+                          cfg,
+                          "createprimary",
+                          "-C",
+                          "o",
+                          "-c",
+                          str(work / "primary.ctx"),
+                          "-G",
+                          "rsa",
+                          "-g",
+                          "sha256",
+                      )
+                      run(["tpm2_flushcontext", "-t"], env=env, check=False)
+                      # tpm2_createak's default template carries an adminWithPolicy that swtpm
+                      # rejects without a policy session. An explicit AK template is equivalent
+                      # and works on both swtpm and a real TPM.
+                      tpm(
+                          cfg,
+                          "create",
+                          "-C",
+                          str(work / "primary.ctx"),
+                          "-G",
+                          "rsa2048:rsassa-sha256:null",
+                          "-g",
+                          "sha256",
+                          "-u",
+                          str(work / "ak.pub"),
+                          "-r",
+                          str(work / "ak.priv"),
+                          "-a",
+                          "fixedtpm|fixedparent|sensitivedataorigin|userwithauth|restricted|sign",
+                          "-c",
+                          str(work / "ak.ctx"),
+                      )
+                      run(["tpm2_flushcontext", "-t"], env=env, check=False)
+                      tpm(
+                          cfg,
+                          "readpublic",
+                          "-c",
+                          str(work / "ak.ctx"),
+                          "-f",
+                          "pem",
+                          "-o",
+                          str(work / "ak.pem"),
+                      )
+                      run(["tpm2_flushcontext", "-t"], env=env, check=False)
+                      ak_pem = work / "ak.pem"
+                      if not ak_pem.exists() or not ak_pem.read_text().startswith("-----BEGIN PUBLIC KEY-----"):
+                          raise EnrollmentError(
+                              "AK_EXPORT_FAILED", "tpm2_readpublic did not produce a PEM public key"
+                          )
+                      return work / "ak.ctx", ak_pem
+                  
+                  
+                  def make_key_and_csr(node_id: str, pki_dir: Path, work: Path) -> tuple[Path, Path, Path]:
+                      key = pki_dir / "node.key"
+                      csr = work / "node.csr"
+                      if key.exists():
+                          key.unlink()
+                      run(
+                          [
+                              "openssl",
+                              "genpkey",
+                              "-algorithm",
+                              "RSA",
+                              "-pkeyopt",
+                              "rsa_keygen_bits:3072",
+                              "-out",
+                              str(key),
+                          ]
+                      )
+                      key.chmod(0o600)
+                      run(
+                          [
+                              "openssl",
+                              "req",
+                              "-new",
+                              "-sha256",
+                              "-key",
+                              str(key),
+                              "-subj",
+                              f"/O=TrustFleet Fleet/CN={node_id}",
+                              "-addext",
+                              f"subjectAltName=URI:trustfleet://fleet/{node_id}",
+                              "-out",
+                              str(csr),
+                          ]
+                      )
+                      return key, csr, key
+                  
+                  
+                  def http_post(url: str, payload: dict, ca_path: Path, timeout: int = 20) -> dict:
+                      if not ca_path.exists() or ca_path.stat().st_size < 100:
+                          raise EnrollmentError("CA_BUNDLE_MISSING", f"trust anchor not found at {ca_path}")
+                      context = ssl.create_default_context(cafile=str(ca_path))
+                      request = urllib.request.Request(
+                          url,
+                          data=json.dumps(payload).encode(),
+                          headers={"Content-Type": "application/json"},
+                          method="POST",
+                      )
+                      with urllib.request.urlopen(request, context=context, timeout=timeout) as response:
+                          return json.loads(response.read())
+                  
+                  
+                  def post_with_retry(url: str, payload: dict, ca_path: Path, attempts: int = 120) -> dict:
+                      last: Exception | None = None
+                      for attempt in range(attempts):
+                          try:
+                              return http_post(url, payload, ca_path)
+                          except urllib.error.HTTPError as exc:
+                              body = exc.read().decode(errors="replace")
+                              try:
+                                  parsed = json.loads(body)
+                              except json.JSONDecodeError:
+                                  parsed = {"error_code": f"HTTP_{exc.code}", "detail": body}
+                              raise EnrollmentError(
+                                  parsed.get("error_code", f"HTTP_{exc.code}"),
+                                  parsed.get("detail", body),
+                              ) from exc
+                          except (urllib.error.URLError, TimeoutError, ConnectionError) as exc:
+                              last = exc
+                              time.sleep(min(2.0, 0.5 + attempt * 0.1))
+                      raise EnrollmentError("CONTROL_PLANE_UNREACHABLE", str(last))
+                  
+                  
+                  def quote(cfg: dict, work: Path, nonce_hex: str) -> tuple[bytes, bytes, bytes]:
+                      tpm(
+                          cfg,
+                          "quote",
+                          "-c",
+                          str(work / "ak.ctx"),
+                          "-l",
+                          "sha256:0,1,4,7",
+                          "-q",
+                          nonce_hex,
+                          "-m",
+                          str(work / "quote.msg"),
+                          "-s",
+                          str(work / "quote.sig"),
+                          "-o",
+                          str(work / "pcr.bin"),
+                          "-g",
+                          "sha256",
+                          "-F",
+                          "values",
+                      )
+                      return (
+                          (work / "quote.msg").read_bytes(),
+                          (work / "quote.sig").read_bytes(),
+                          (work / "pcr.bin").read_bytes(),
+                      )
+                  
+                  
+                  def cert_needs_rotation(cert: Path, renew_before_seconds: int) -> bool:
+                      if not cert.exists():
+                          return True
+                      proc = subprocess.run(
+                          ["openssl", "x509", "-checkend", str(renew_before_seconds), "-noout", "-in", str(cert)],
+                          capture_output=True,
+                          text=True,
+                          check=False,
+                      )
+                      return proc.returncode != 0
+                  
+                  
+                  def write_status(pki_dir: Path, payload: dict) -> None:
+                      pki_dir.mkdir(parents=True, exist_ok=True)
+                      (pki_dir / "last-enrollment.json").write_text(json.dumps(payload, indent=2) + "\n")
+                  
+                  
+                  def enroll(cfg: dict, *, force: bool = False, measurements: Path | None = None) -> int:
+                      node_id = cfg["node_id"]
+                      pki_dir = Path(cfg["pki_dir"])
+                      pki_dir.mkdir(parents=True, exist_ok=True)
+                      os.chmod(pki_dir, 0o700)
+                      work = Path(cfg["tpm_state_dir"]).parent / "enroll-work"
+                      shutil.rmtree(work, ignore_errors=True)
+                      work.mkdir(parents=True, exist_ok=True)
+                  
+                      measurement_file = measurements or Path(
+                          cfg.get("measurements_file", "/etc/trustfleet/measurements.txt")
+                      )
+                      ca_path = Path(cfg.get("ca_cert", "/etc/trustfleet/ca.crt"))
+                      renew_window = int(cfg.get("renew_before_seconds", 6 * 3600))
+                      if not force and cert_needs_rotation(pki_dir / "node.crt", renew_window) is False:
+                          log("rotation_skipped", node_id=node_id, reason="outside renewal window")
+                          return 0
+                  
+          [31m-[0m[0m           started = time.time()
+          [32m+[0m[0m           started = time.perf_counter()
+                      reset_swtpm(cfg)
+                      pcrs = extend_pcrs(cfg, measurement_file)
+                      _ak_ctx, ak_pem = tpm_setup(cfg, work)
+                      key, csr, _ = make_key_and_csr(node_id, pki_dir, work)
+                      csr_pem = csr.read_text()
+                      base = cfg["control_plane_url"].rstrip("/")
+                  
+          [32m+[0m[0m           nonce_started = time.perf_counter()
+                      nonce = post_with_retry(f"{base}/v1/nonce", {"node_id": node_id}, ca_path)
+          [32m+[0m[0m           nonce_ms = (time.perf_counter() - nonce_started) * 1000
+                      log("nonce_issued", node_id=node_id, expires_at=nonce["expires_at"])
+          [32m+[0m[0m           quote_started = time.perf_counter()
+                      quote_msg, quote_sig, pcr_bin = quote(cfg, work, nonce["nonce"])
+          [32m+[0m[0m           quote_ms = (time.perf_counter() - quote_started) * 1000
+                  
+                      payload = {
+                          "node_id": node_id,
+                          "csr_pem": csr_pem,
+                          "ak_pub_pem": ak_pem.read_text(),
+                          "quote_msg_b64": base64.b64encode(quote_msg).decode(),
+                          "quote_sig_b64": base64.b64encode(quote_sig).decode(),
+                          "pcr_bin_b64": base64.b64encode(pcr_bin).decode(),
+                          "nonce": nonce["nonce"],
+                      }
+          [32m+[0m[0m           enroll_started = time.perf_counter()
+                      try:
+                          result = post_with_retry(f"{base}/v1/enroll", payload, ca_path)
+                      except EnrollmentError as exc:
+                          write_status(
+                              pki_dir,
+                              {
+                                  "node_id": node_id,
+                                  "status": "REJECTED",
+                                  "error_code": exc.code,
+                                  "detail": exc.detail,
+                                  "pcrs": pcrs,
+                                  "timestamp": int(time.time()),
+                              },
+                          )
+                          log(
+                              "enrollment_rejected",
+                              node_id=node_id,
+                              error_code=exc.code,
+                              detail=exc.detail,
+                              pcrs=pcrs,
+                          )
+                          print(f"{exc.code} node={node_id} detail={exc.detail}", flush=True)
+                          return 1
+                  
+          [32m+[0m[0m           enroll_ms = (time.perf_counter() - enroll_started) * 1000
+          [32m+[0m[0m           total_ms = (time.perf_counter() - started) * 1000
+                      (pki_dir / "node.crt.tmp").write_text(result["certificate_pem"])
+                      (pki_dir / "node.crt.tmp").replace(pki_dir / "node.crt")
+                      (pki_dir / "chain.pem").write_text(result["chain_pem"])
+          [31m-[0m[0m           (pki_dir / "node-fullchain.pem").write_text(
+          [31m-[0m[0m               result["certificate_pem"] + result["chain_pem"]
+          [31m-[0m[0m           )
+          [32m+[0m[0m           (pki_dir / "node-fullchain.pem").write_text(result["certificate_pem"] + result["chain_pem"])
+                      shutil.copyfile(ak_pem, pki_dir / "ak.pem")
+                  
+                      agent = {
+                          "node_id": node_id,
+                          "control_plane_url": cfg["control_plane_url"],
+          [31m-[0m[0m               "cert_path": str(pki_dir / "node.crt"),
+          [32m+[0m[0m               "cert_path": str(pki_dir / "node-fullchain.pem"),
+                          "key_path": str(key),
+                          "ca_path": str(ca_path),
+                          "ak_path": str(pki_dir / "ak.pem"),
+                          "status_path": str(pki_dir / "last-enrollment.json"),
+                          "renew_before_seconds": renew_window,
+                          "enroll_command": [
+                              sys.executable,
+                              "/usr/local/bin/trustfleet-enroll.py",
+                              "--config",
+                              str(cfg.get("config_path", "/etc/trustfleet/node.json")),
+                              "--force",
+                          ],
+                      }
+                      (pki_dir / "agent.json").write_text(json.dumps(agent, indent=2) + "\n")
+                      Path("/etc/trustfleet/agent.json").write_text(json.dumps(agent, indent=2) + "\n")
+          [32m+[0m[0m           Path("/var/lib/trustfleet").mkdir(parents=True, exist_ok=True)
+                      Path("/var/lib/trustfleet/enrolled").touch()
+          [31m-[0m[0m           elapsed_ms = int((time.time() - started) * 1000)
+          [32m+[0m[0m           elapsed_ms = int(total_ms)
+          [32m+[0m[0m           timings = result.get("timings", {})
+                      write_status(
+                          pki_dir,
+                          {
+                              "node_id": node_id,
+                              "status": "ISSUED",
+                              "serial": result["serial"],
+                              "not_after": result["not_after"],
+                              "pcrs": pcrs,
+                              "elapsed_ms": elapsed_ms,
+                              "timestamp": int(time.time()),
+                          },
+                      )
+                      log(
+                          "enrollment_issued",
+                          node_id=node_id,
+                          serial=result["serial"],
+                          not_after=result["not_after"],
+                          elapsed_ms=elapsed_ms,
+                      )
+          [32m+[0m[0m           log(
+          [32m+[0m[0m               "bench_enrollment",
+          [32m+[0m[0m               node_id=node_id,
+          [32m+[0m[0m               serial=result["serial"],
+          [32m+[0m[0m               nonce_ms=round(nonce_ms, 3),
+          [32m+[0m[0m               quote_ms=round(quote_ms, 3),
+          [32m+[0m[0m               quote_verify_ms=round(float(timings.get("quote_verify_ms", 0.0)), 3),
+          [32m+[0m[0m               csr_sign_ms=round(float(timings.get("csr_sign_ms", 0.0)), 3),
+          [32m+[0m[0m               enroll_ms=round(enroll_ms, 3),
+          [32m+[0m[0m               total_ms=round(total_ms, 3),
+          [32m+[0m[0m           )
+                      print(
+                          f"ISSUED node={node_id} serial={result['serial']} not_after={result['not_after']}",
+                          flush=True,
+                      )
+                      return 0
+                  
+                  
+                  def main(argv: list[str] | None = None) -> int:
+                      parser = argparse.ArgumentParser(description=__doc__)
+                      parser.add_argument("--config", required=True, type=Path)
+                      parser.add_argument("--rotate", action="store_true")
+                      parser.add_argument("--force", action="store_true")
+                      parser.add_argument("--measurements", type=Path)
+                      args = parser.parse_args(argv)
+                  
+                      logging.basicConfig(level=logging.INFO, format="%(message)s")
+                      try:
+                          cfg = json.loads(args.config.read_text())
+                      except (OSError, json.JSONDecodeError) as exc:
+                          print(f"CONFIG_ERROR: {exc}", file=sys.stderr)
+                          return 2
+                      cfg["config_path"] = str(args.config)
+                      if (
+                          args.rotate
+                          and not args.force
+                          and not cert_needs_rotation(
+                              Path(cfg["pki_dir"]) / "node.crt", int(cfg.get("renew_before_seconds", 6 * 3600))
+                          )
+                      ):
+                          log("rotation_skipped", node_id=cfg.get("node_id"), reason="outside renewal window")
+                          return 0
+                      force = args.force or args.rotate
+                      try:
+                          return enroll(cfg, force=force, measurements=args.measurements)
+                      except EnrollmentError as exc:
+                          log("enrollment_error", node_id=cfg.get("node_id"), error_code=exc.code, detail=exc.detail)
+                          print(f"{exc.code} detail={exc.detail}", file=sys.stderr)
+                          return 1
+                  
+                  
+                  if __name__ == "__main__":
+                      raise SystemExit(main())
+                  
+            
+              - path: /etc/systemd/system/swtpm-trustfleet.service
+                owner: root:root
+                permissions: '0644'
+                content: |
+                  [Unit]
+                  Description=Software TPM 2.0 for TrustFleet (container/on-prem stand-in)
+                  After=network.target
+            
+                  [Service]
+                  Type=simple
+                  ExecStartPre=/bin/mkdir -p /var/lib/trustfleet/tpm
+                  ExecStart=/usr/bin/swtpm socket --tpm2 --tpmstate dir=/var/lib/trustfleet/tpm \
+                    --ctrl type=tcp,port=2322 --server type=tcp,port=2321 \
+                    --flags not-need-init,startup-clear
+                  Restart=on-failure
+            
+                  [Install]
+                  WantedBy=multi-user.target
+            
+              - path: /etc/systemd/system/trustfleet-enroll.service
+                owner: root:root
+                permissions: '0644'
+                content: |
+                  [Unit]
+                  Description=TrustFleet first-boot TPM2 attested enrollment
+                  Wants=network.target swtpm-trustfleet.service
+                  After=network.target swtpm-trustfleet.service
+                  Before=trustfleet-agent.service
+                  ConditionPathExists=!/var/lib/trustfleet/enrolled
+            
+                  [Service]
+                  Type=oneshot
+                  RemainAfterExit=yes
+                  ExecStart=/usr/bin/python3 /usr/local/bin/trustfleet-enroll.py --config /etc/trustfleet/node.json
+                  TimeoutStartSec=300
+            
+                  [Install]
+                  WantedBy=multi-user.target
+            
+              - path: /etc/systemd/system/trustfleet-agent.service
+                owner: root:root
+                permissions: '0644'
+                content: |
+                  [Unit]
+                  Description=TrustFleet mTLS node agent
+                  Requires=trustfleet-enroll.service
+                  After=trustfleet-enroll.service network.target
+                  Wants=network.target
+            
+                  [Service]
+                  Type=simple
+                  ExecStart=/usr/local/bin/trustfleet-agent --config /etc/trustfleet/agent.json
+                  Restart=on-failure
+                  RestartSec=5
+                  User=root
+            
+                  [Install]
+                  WantedBy=multi-user.target
+            
+              - path: /etc/systemd/system/trustfleet-rotate.service
+                owner: root:root
+                permissions: '0644'
+                content: |
+                  [Unit]
+                  Description=TrustFleet certificate rotation check
+                  Requires=trustfleet-enroll.service
+            
+                  [Service]
+                  Type=oneshot
+                  ExecStart=/usr/bin/python3 /usr/local/bin/trustfleet-enroll.py \
+                    --config /etc/trustfleet/node.json --rotate
+                  TimeoutStartSec=300
+            
+              - path: /etc/systemd/system/trustfleet-rotate.timer
+                owner: root:root
+                permissions: '0644'
+                content: |
+                  [Unit]
+                  Description=Check TrustFleet certificate renew window hourly
+            
+                  [Timer]
+                  OnBootSec=30min
+                  OnUnitActiveSec=1h
+                  Persistent=true
+            
+                  [Install]
+                  WantedBy=timers.target
+            
+            runcmd:
+              - [systemctl, daemon-reload]
+              - [systemctl, enable, swtpm-trustfleet.service]
+              - [systemctl, start, swtpm-trustfleet.service]
+              - [systemctl, enable, trustfleet-agent.service]
+              - [systemctl, enable, --now, trustfleet-enroll.service]
+              - [systemctl, enable, --now, trustfleet-rotate.timer]
+            
+            final_message: "TrustFleet node trustfleet-node-ubuntu first boot complete"
+        EOT
+      [33m~[0m[0m content_base64sha256 = "BRQ8fTWDQNDdSWxs8/S2CHcmYGD2IP4riMT/9lcuIQo=" -> (known after apply)
+      [33m~[0m[0m content_base64sha512 = "OGZdpDjgsZmrZLRDQc093PYlyLmKths4RXxQkjxzCiMmw7rbvJwOJeR+pE29ycazkN4XnPb7rqYX6TaK8uckoA==" -> (known after apply)
+      [33m~[0m[0m content_md5          = "f82f5610e963eb8e3e3a270831ca642f" -> (known after apply)
+      [33m~[0m[0m content_sha1         = "545a29ff4f2907c87f76ca2ff5c2a1d39c40a14c" -> (known after apply)
+      [33m~[0m[0m content_sha256       = "05143c7d358340d0dd496c6cf3f4b60877266060f620fe2b88c4fff6572e210a" -> (known after apply)
+      [33m~[0m[0m content_sha512       = "38665da438e0b199ab64b44341cd3ddcf625c8b98ab61b38457c50923c730a2326c3badbbc9c0e25e47ea44dbdc9c6b390de179cf6fbaea617e9368af2e724a0" -> (known after apply)
+      [33m~[0m[0m id                   = "545a29ff4f2907c87f76ca2ff5c2a1d39c40a14c" -> (known after apply)
+        [90m# (3 unchanged attributes hidden)[0m[0m
+    }
+
+[1mPlan:[0m [0m3 to add, 0 to change, 3 to destroy.
+[0m[1mmodule.onprem.local_file.fedora_kickstart: Destroying... [id=4b1f279270a18e81aac7e163da9c3180e5b44069][0m[0m
+[0m[1mmodule.onprem.local_file.ubuntu_user_data: Destroying... [id=545a29ff4f2907c87f76ca2ff5c2a1d39c40a14c][0m[0m
+[0m[1mmodule.onprem.local_file.tampered_user_data: Destroying... [id=480e6c8ca93f7c1f868f81f655819cf04561a9c9][0m[0m
+[0m[1mmodule.onprem.local_file.fedora_kickstart: Destruction complete after 0s[0m
+[0m[1mmodule.onprem.local_file.ubuntu_user_data: Destruction complete after 0s[0m
+[0m[1mmodule.onprem.local_file.tampered_user_data: Destruction complete after 0s[0m
+[0m[1mmodule.onprem.local_file.fedora_kickstart: Creating...[0m[0m
+[0m[1mmodule.onprem.local_file.ubuntu_user_data: Creating...[0m[0m
+[0m[1mmodule.onprem.local_file.tampered_user_data: Creating...[0m[0m
+[0m[1mmodule.onprem.local_file.fedora_kickstart: Creation complete after 0s [id=50777c0aad0828d09eeaf74b8aa5eb9cc6a849ad][0m
+[0m[1mmodule.onprem.local_file.ubuntu_user_data: Creation complete after 0s [id=03c7f96da844f71faf19c90ebdb54848071e0cf4][0m
+[0m[1mmodule.onprem.local_file.tampered_user_data: Creation complete after 0s [id=0b788244d85ff7dd373ad1f656b054532b4f21c1][0m
+[0m[1m[32m
+Apply complete! Resources: 3 added, 0 changed, 3 destroyed.[0m
+[0m[1m[32m
+Outputs:
+
+[0mnetwork_name = "trustfleet"
+nodes = {
+  "fedora" = "8a66ce43048b9b6d5c777a57efb36193a71a2129feedeecb1c8f48295cf127eb"
+  "tampered" = "637420943eebf1abc19f5866eb6be126e75736131e01b7f662eb7505dd8e1629"
+  "ubuntu" = "1602e79fa237f3f84a50d971020cf16bcbfc554437f0fb31e908f0a2ff890028"
+}
+docker compose up -d ca control-plane edge radius idp
+ Container trustfleet-edge-1 Running 
+ Container trustfleet-idp-1 Running 
+ Container trustfleet-ca-1 Recreate 
+ Container trustfleet-radius-1 Recreate 
+ Container trustfleet-ca-1 Recreated 
+ Container trustfleet-control-plane-1 Recreate 
+ Container trustfleet-control-plane-1 Recreated 
+ Container trustfleet-radius-1 Recreated 
+ Container trustfleet-ca-1 Starting 
+ Container trustfleet-radius-1 Starting 
+ Container trustfleet-ca-1 Started 
+ Container trustfleet-ca-1 Waiting 
+ Container trustfleet-radius-1 Started 
+ Container trustfleet-ca-1 Exited 
+ Container trustfleet-control-plane-1 Starting 
+ Container trustfleet-control-plane-1 Started 
+ Container trustfleet-control-plane-1 Waiting 
+ Container trustfleet-control-plane-1 Healthy 
+.venv/bin/python scripts/e2e_enroll.py
+ISSUED trustfleet-node-ubuntu: ISSUED node=trustfleet-node-ubuntu serial=50105ACD8320854E0D4D1780C4413A43A4260C2B not_after=1792531015
+PASS chain node=trustfleet-node-ubuntu: /var/lib/trustfleet/pki/node.crt: OK
+ISSUED trustfleet-node-fedora: ISSUED node=trustfleet-node-fedora serial=18FFBD6210CB1DD9C1FF2833BF688AEB38F8D4CD not_after=1792531016
+PASS chain node=trustfleet-node-fedora: /var/lib/trustfleet/pki/node.crt: OK
+REJECTED_PCR_MISMATCH node=trustfleet-node-tampered: tampered kernel measurement refused
+E2E PASS: both good nodes issued, tampered node rejected
+.venv/bin/pytest -m integration -s -q
+PASS enroll (TPM quote + CA policy): serial=1CC8E55467A2425E7D6DFB6BFB1C546DE80CD131
+PASS agent mTLS heartbeat: exit=0
+PASS EAP-TLS valid cert SUCCESS
+PASS EAP-TLS foreign CA FAILURE
+PASS operator dashboard revoke (OIDC session): http=303
+PASS agent mTLS rejected after revocation: 0.06s
+PASS EAP-TLS revoked cert FAILURE: 3.05s
+PASS node re-enrolls (new TPM quote): serial=7992BB1A99F80DAF9FEC044885CF64321FEC4FA9
+PASS agent mTLS green after rotation: exit=0
+PASS EAP-TLS green after rotation
+
+Lifecycle summary:
+PASS enroll (TPM quote + CA policy): serial=1CC8E55467A2425E7D6DFB6BFB1C546DE80CD131
+PASS agent mTLS heartbeat: exit=0
+PASS EAP-TLS valid cert SUCCESS
+PASS EAP-TLS foreign CA FAILURE
+PASS operator dashboard revoke (OIDC session): http=303
+PASS agent mTLS rejected after revocation: 0.06s
+PASS EAP-TLS revoked cert FAILURE: 3.05s
+PASS node re-enrolls (new TPM quote): serial=7992BB1A99F80DAF9FEC044885CF64321FEC4FA9
+PASS agent mTLS green after rotation: exit=0
+PASS EAP-TLS green after rotation
+E2E_LIFECYCLE PASS
+
+...
+=============================== warnings summary ===============================
+.venv/lib/python3.11/site-packages/starlette/testclient.py:40
+  /Users/abhiramkasireddi/TrustFleet/.venv/lib/python3.11/site-packages/starlette/testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+3 passed, 46 deselected, 1 warning in 9.39s
+.venv/bin/python scripts/sso_flow.py
+TrustFleet SSO flow (Keycloak OIDC auth-code + PKCE)
+GET /dashboard -> 302 http://localhost:8081/realms/trustfleet/protocol/openid-connect/auth?response_type=code&client_id=trustfleet-dashboard&r
+GET authorize -> 200 http://localhost:8081/realms/trustfleet/protocol/openid-connect/auth?response_type=code&client_id=trustfleet-dashboard&redirect_uri=http%3A%2F%2Flocalhost%3A8000%2Fdashboard%2Fcallback&scope=openid+profile+email&state=2ahysOzphw8WdyuxXs8kXTpZ3_xBx9ad&nonce=7Ok-4ZsEKbxZWGCigxPTMYAd-DyOSzos&code_challenge=o6-dM9LXVLXFDVlZ-g3ucz16-TU-CeWXzJyM5RnPM0g&code_challenge_method=S256
+POST credentials -> 302
+GET /dashboard/callback -> 302 /dashboard
+GET /dashboard (session) -> 200
+GET /saml/metadata -> 200
+SAML entity_id=http://localhost:8081/realms/trustfleet
+SAML SSO endpoints=4
+OIDC dashboard session: AUTHENTICATED
+
+STAGE e2e PASS 34.16s
+===== STAGE bench: make ci-bench =====
+.venv/bin/python bench/enroll_bench.py --n 50 --concurrency 1,10
+== concurrency 1: 50 enrollments
+   throughput 1.074/s, total p50 814.643ms p95 1324.405ms
+== concurrency 10: 50 enrollments
+   throughput 3.257/s, total p50 2531.34ms p95 3794.469ms
+wrote /Users/abhiramkasireddi/TrustFleet/bench/results.json
+.venv/bin/python bench/collect_metrics.py
+{
+  "generated_at": "2026-10-19T21:18:24.263521+00:00",
+  "terraform": {
+    "runs_passed": 3,
+    "runs_failed": 0,
+    "assertions_defined": 17,
+    "exit_code": 0
+  },
+  "pytest": {
+    "pytest_tests": 46,
+    "pytest_exit_code": 0,
+    "coverage_percent": 81.25,
+    "pytest_tail": "46 passed, 3 deselected, 1 warning in 11.49s"
+  },
+  "cargo": {
+    "tests": 7,
+    "failed": 0,
+    "exit_code": 0
+  },
+  "ansible": {
+    "run_1": {
+      "trustfleet-node-fedora": 17,
+      "trustfleet-node-ubuntu": 12
+    },
+    "run_2": {
+      "trustfleet-node-fedora": 0,
+      "trustfleet-node-ubuntu": 0
+    }
+  },
+  "lifecycle": {
+    "agent_revocation_seconds": 0.06,
+    "eap_revocation_seconds": 3.05
+  },
+  "decision_matrix": [
+    {
+      "case": "valid measured boot",
+      "expected": "ISSUED",
+      "actual": "ISSUED (HTTP 200, chain verified)"
+    },
+    {
+      "case": "tampered kernel (real swtpm quote)",
+      "expected": "REJECTED_PCR_MISMATCH",
+      "actual": "REJECTED_PCR_MISMATCH"
+    },
+    {
+      "case": "replayed nonce",
+      "expected": "REJECTED_NONCE_REPLAYED",
+      "actual": "REJECTED_NONCE_REPLAYED"
+    },
+    {
+      "case": "foreign CA client (EAP-TLS)",
+      "expected": "FAILURE",
+      "actual": "FAILURE"
+    },
+    {
+      "case": "revoked leaf (mTLS + EAP-TLS)",
+      "expected": "REJECTED_REVOKED / FAILURE",
+      "actual": "REJECTED_REVOKED / FAILURE"
+    }
+  ],
+  "chain_verify": {
+    "samples": 20,
+    "mean_ms": 4.142,
+    "p50_ms": 4.042,
+    "max_ms": 5.636
+  },
+  "ci_stage_seconds": {
+    "lint": 2.17,
+    "unit": 11.01,
+    "e2e": 34.16
+  }
+}
+.venv/bin/python bench/report.py
+/Users/abhiramkasireddi/TrustFleet/docs/RESULTS.md
+STAGE bench PASS 91.81s
+
+CI RESULT: PASS

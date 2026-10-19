@@ -1,4 +1,4 @@
-TrustFleet EAP-TLS results (2026-10-19T21:04:20Z)
+TrustFleet EAP-TLS results (2026-10-19T21:16:57Z)
 
 === valid attested cert ===
 CTRL-EVENT-EAP-SUCCESS EAP authentication completed successfully
@@ -12,7 +12,7 @@ EAPOL: SUPP_BE entering state SUCCESS
 EAPOL: SUPP_BE entering state IDLE
 eapol_sm_cb: result=1
 EAPOL: Successfully fetched key (len=32)
-PMK from EAPOL - hexdump(len=32): 97 48 72 22 05 5f e9 7b 5c 63 f0 46 26 23 dc 20 07 b1 f4 de b6 e0 fe f5 17 ab 1c 89 aa 20 a4 fa
+PMK from EAPOL - hexdump(len=32): e4 4a d8 22 ac 9f bb b6 ab 00 1a 9b ec c9 10 7e 35 f0 1c 2f 9e d7 4f a0 96 32 b1 1f 6f 5a a0 c5
 No EAP-Key-Name received from server
 WPA: Clear old PMK and PTK
 EAP: deinitialize previously used EAP method (13, TLS) at EAP deinit
@@ -72,7 +72,7 @@ EAPOL: SUPP_BE entering state SUCCESS
 EAPOL: SUPP_BE entering state IDLE
 eapol_sm_cb: result=1
 EAPOL: Successfully fetched key (len=32)
-PMK from EAPOL - hexdump(len=32): 5e 05 dc d5 99 fc d3 e1 ad 16 f1 da 68 dd 01 89 30 91 f9 ae 59 d7 93 18 32 e7 e6 74 9d d5 ea bf
+PMK from EAPOL - hexdump(len=32): 07 c6 9a 2b 3a 96 0c 4a f9 96 26 f5 16 d3 73 11 10 3c 89 4c df 1d e6 ad d8 54 5f 49 aa 70 3c 8e
 No EAP-Key-Name received from server
 WPA: Clear old PMK and PTK
 EAP: deinitialize previously used EAP method (13, TLS) at EAP deinit
@@ -83,11 +83,11 @@ SUCCESS
 === propagation ===
 
 agent rejection: 0.06s
-EAP-TLS rejection (CRL refresh window): 1.78s
+EAP-TLS rejection (CRL refresh window): 3.05s
 
 === SSO trace ===
 GET /dashboard -> 302 http://localhost:8081/realms/trustfleet/protocol/openid-connect/auth?response_type=code&client_id=trustfleet-dashboard&r
-GET authorize -> 200 http://localhost:8081/realms/trustfleet/protocol/openid-connect/auth?response_type=code&client_id=trustfleet-dashboard&redirect_uri=http%3A%2F%2Flocalhost%3A8000%2Fdashboard%2Fcallback&scope=openid+profile+email&state=bCph5hGmeuEdYixTFGbRF7nIrl7Su6bZ&nonce=j5RHrZTbNkkC0gnAtUz1V3-SCl-maMXO&code_challenge=nnEwckOqBJ656A8uCfNJ-wWJDM0EYcVw_h8vPzXNJC0&code_challenge_method=S256
+GET authorize -> 200 http://localhost:8081/realms/trustfleet/protocol/openid-connect/auth?response_type=code&client_id=trustfleet-dashboard&redirect_uri=http%3A%2F%2Flocalhost%3A8000%2Fdashboard%2Fcallback&scope=openid+profile+email&state=VqFFMk1NoktZbWF-r0-MXNaWjbjizbm6&nonce=U9FF2LvdqlRv9zPB-eWbSvDWn6yCyC9l&code_challenge=Ua-OBcgNE2MreJGVYcnhuUWtBIDqzUJ7l8QquY61r7s&code_challenge_method=S256
 POST credentials -> 302
 GET /dashboard/callback -> 302 /dashboard
 GET /dashboard (session) -> 200

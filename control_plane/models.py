@@ -29,6 +29,7 @@ class EnrollResponse(BaseModel):
     chain_pem: str
     serial: str
     not_after: int
+    timings: dict[str, float] = Field(default_factory=dict)
 
 
 class RevokeRequest(BaseModel):
