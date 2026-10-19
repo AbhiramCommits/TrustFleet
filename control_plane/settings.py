@@ -24,6 +24,7 @@ class Settings:
     ca_cert: Path
     operator_token: str
     oidc_issuer: str
+    oidc_public_issuer: str
     oidc_client_id: str
     oidc_client_secret: str
     oidc_redirect_uri: str
@@ -48,6 +49,9 @@ class Settings:
             ca_cert=Path(os.environ.get("TF_CA_CERT", str(state_dir / "chain.pem"))),
             operator_token=os.environ.get("TF_OPERATOR_TOKEN", "dev-operator-token"),
             oidc_issuer=os.environ.get("TF_OIDC_ISSUER", "http://idp:8080/realms/trustfleet"),
+            oidc_public_issuer=os.environ.get(
+                "TF_OIDC_PUBLIC_ISSUER", "http://localhost:8081/realms/trustfleet"
+            ),
             oidc_client_id=os.environ.get("TF_OIDC_CLIENT_ID", "trustfleet-dashboard"),
             oidc_client_secret=os.environ.get("TF_OIDC_CLIENT_SECRET", ""),
             oidc_redirect_uri=os.environ.get(

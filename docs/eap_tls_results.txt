@@ -1,0 +1,93 @@
+TrustFleet EAP-TLS results (2026-10-19T21:04:20Z)
+
+=== valid attested cert ===
+CTRL-EVENT-EAP-SUCCESS EAP authentication completed successfully
+EAPOL: IEEE 802.1X for plaintext connection; no EAPOL-Key frames required
+WPA: EAPOL processing complete
+Cancelling authentication timeout
+State: DISCONNECTED -> COMPLETED
+EAPOL: SUPP_PAE entering state AUTHENTICATED
+EAPOL: SUPP_BE entering state RECEIVE
+EAPOL: SUPP_BE entering state SUCCESS
+EAPOL: SUPP_BE entering state IDLE
+eapol_sm_cb: result=1
+EAPOL: Successfully fetched key (len=32)
+PMK from EAPOL - hexdump(len=32): 97 48 72 22 05 5f e9 7b 5c 63 f0 46 26 23 dc 20 07 b1 f4 de b6 e0 fe f5 17 ab 1c 89 aa 20 a4 fa
+No EAP-Key-Name received from server
+WPA: Clear old PMK and PTK
+EAP: deinitialize previously used EAP method (13, TLS) at EAP deinit
+ENGINE: engine deinit
+MPPE keys OK: 1  mismatch: 0
+SUCCESS
+
+=== foreign CA cert (expected FAILURE) ===
+EAPOL: getSuppRsp
+EAP: EAP entering state RECEIVED
+EAP: Received EAP-Failure
+EAP: Status notification: completion (param=failure)
+EAP: EAP entering state FAILURE
+CTRL-EVENT-EAP-FAILURE EAP authentication failed
+EAPOL: SUPP_PAE entering state HELD
+EAPOL: SUPP_BE entering state RECEIVE
+EAPOL: SUPP_BE entering state FAIL
+EAPOL: SUPP_BE entering state IDLE
+eapol_sm_cb: result=0
+EAPOL: EAP key not available
+EAPOL: EAP Session-Id not available
+WPA: Clear old PMK and PTK
+EAP: deinitialize previously used EAP method (13, TLS) at EAP deinit
+ENGINE: engine deinit
+MPPE keys OK: 0  mismatch: 1
+FAILURE
+
+=== revoked cert (expected FAILURE) ===
+EAPOL: getSuppRsp
+EAP: EAP entering state RECEIVED
+EAP: Received EAP-Failure
+EAP: Status notification: completion (param=failure)
+EAP: EAP entering state FAILURE
+CTRL-EVENT-EAP-FAILURE EAP authentication failed
+EAPOL: SUPP_PAE entering state HELD
+EAPOL: SUPP_BE entering state RECEIVE
+EAPOL: SUPP_BE entering state FAIL
+EAPOL: SUPP_BE entering state IDLE
+eapol_sm_cb: result=0
+EAPOL: EAP key not available
+EAPOL: EAP Session-Id not available
+WPA: Clear old PMK and PTK
+EAP: deinitialize previously used EAP method (13, TLS) at EAP deinit
+ENGINE: engine deinit
+MPPE keys OK: 0  mismatch: 1
+FAILURE
+
+=== new cert after rotation ===
+CTRL-EVENT-EAP-SUCCESS EAP authentication completed successfully
+EAPOL: IEEE 802.1X for plaintext connection; no EAPOL-Key frames required
+WPA: EAPOL processing complete
+Cancelling authentication timeout
+State: DISCONNECTED -> COMPLETED
+EAPOL: SUPP_PAE entering state AUTHENTICATED
+EAPOL: SUPP_BE entering state RECEIVE
+EAPOL: SUPP_BE entering state SUCCESS
+EAPOL: SUPP_BE entering state IDLE
+eapol_sm_cb: result=1
+EAPOL: Successfully fetched key (len=32)
+PMK from EAPOL - hexdump(len=32): 5e 05 dc d5 99 fc d3 e1 ad 16 f1 da 68 dd 01 89 30 91 f9 ae 59 d7 93 18 32 e7 e6 74 9d d5 ea bf
+No EAP-Key-Name received from server
+WPA: Clear old PMK and PTK
+EAP: deinitialize previously used EAP method (13, TLS) at EAP deinit
+ENGINE: engine deinit
+MPPE keys OK: 1  mismatch: 0
+SUCCESS
+
+=== propagation ===
+
+agent rejection: 0.06s
+EAP-TLS rejection (CRL refresh window): 1.78s
+
+=== SSO trace ===
+GET /dashboard -> 302 http://localhost:8081/realms/trustfleet/protocol/openid-connect/auth?response_type=code&client_id=trustfleet-dashboard&r
+GET authorize -> 200 http://localhost:8081/realms/trustfleet/protocol/openid-connect/auth?response_type=code&client_id=trustfleet-dashboard&redirect_uri=http%3A%2F%2Flocalhost%3A8000%2Fdashboard%2Fcallback&scope=openid+profile+email&state=bCph5hGmeuEdYixTFGbRF7nIrl7Su6bZ&nonce=j5RHrZTbNkkC0gnAtUz1V3-SCl-maMXO&code_challenge=nnEwckOqBJ656A8uCfNJ-wWJDM0EYcVw_h8vPzXNJC0&code_challenge_method=S256
+POST credentials -> 302
+GET /dashboard/callback -> 302 /dashboard
+GET /dashboard (session) -> 200

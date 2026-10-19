@@ -1,5 +1,5 @@
 # TrustFleet Fedora 40 node: software TPM + systemd + Kickstart %post executor.
-FROM rust:1.83-bookworm AS agent-build
+FROM rust:1.99-bookworm AS agent-build
 WORKDIR /src
 COPY agent/ /src/
 RUN cargo build --release

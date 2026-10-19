@@ -19,6 +19,8 @@ services:
       - 0.0.0.0
       - --port
       - "8000"
+    ports:
+      - "8000:8000"
     environment:
       TF_STATE_DIR: /pki/state/online
       TF_PKI_DIR: /pki/state
@@ -26,6 +28,7 @@ services:
       TF_OPERATOR_TOKEN: ${TF_OPERATOR_TOKEN:-dev-operator-token}
       TF_CRL_URL: ${TF_CRL_URL:-https://edge:8443/v1/crl}
       TF_OIDC_ISSUER: ${TF_OIDC_ISSUER:-http://idp:8080/realms/trustfleet}
+      TF_OIDC_PUBLIC_ISSUER: ${TF_OIDC_PUBLIC_ISSUER:-http://localhost:8081/realms/trustfleet}
       TF_OIDC_REDIRECT_URI: ${TF_OIDC_REDIRECT_URI:-http://localhost:8000/dashboard/callback}
       TF_SESSION_SECRET: ${TF_SESSION_SECRET:-dev-only-change-me}
     volumes:
@@ -59,16 +62,27 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile.radius
+    volumes:
+      - ./pki/state/online:/pki:ro
+      - ./docker/radius/clients.conf:/etc/freeradius/3.0/clients.conf:ro
     networks: [trustfleet]
-    restart: "no"
+    restart: unless-stopped
 
   idp:
-    image: trustfleet/idp:0.1.0
-    build:
-      context: .
-      dockerfile: docker/Dockerfile.idp
+    image: quay.io/keycloak/keycloak:26.0.7
+    command: ["start-dev", "--import-realm", "--http-port=8080"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:-admin}
+      KC_HOSTNAME: http://localhost:8081
+      KC_HOSTNAME_STRICT: "false"
+      KC_HTTP_ENABLED: "true"
+    volumes:
+      - ./idp/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
+    ports:
+      - "8081:8080"
     networks: [trustfleet]
-    restart: "no"
+    restart: unless-stopped
 
   node-ubuntu:
     image: trustfleet/node-ubuntu:0.1.0

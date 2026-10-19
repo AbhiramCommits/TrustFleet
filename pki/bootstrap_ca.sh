@@ -69,6 +69,31 @@ if [ ! -f "${ONLINE}/control-plane.crt" ]; then
 fi
 cat "${ONLINE}/control-plane.crt" "${ONLINE}/intermediate.crt" > "${ONLINE}/control-plane-chain.pem"
 
+# --- FreeRADIUS EAP-TLS server certificate --------------------------------
+new_key "${ONLINE}/radius.key" 3072
+if [ ! -f "${ONLINE}/radius.crt" ]; then
+  openssl req -new -sha256 \
+    -key "${ONLINE}/radius.key" \
+    -subj "/O=TrustFleet/CN=radius" \
+    -out "${ONLINE}/radius.csr"
+  openssl x509 -req -sha256 -days 365 \
+    -in "${ONLINE}/radius.csr" \
+    -CA "${ONLINE}/intermediate.crt" -CAkey "${ONLINE}/intermediate.key" -CAcreateserial \
+    -extfile "${CONF}" -extensions v3_radius \
+    -out "${ONLINE}/radius.crt"
+  chmod 644 "${ONLINE}/radius.crt"
+fi
+cat "${ONLINE}/radius.crt" "${ONLINE}/intermediate.crt" > "${ONLINE}/radius-chain.crt"
+chmod 644 "${ONLINE}/radius-chain.crt"
+
+# Hashed trust store for FreeRADIUS ca_path CRL reloading.
+mkdir -p "${ONLINE}/ca"
+cp "${OFFLINE}/root.crt" "${ONLINE}/ca/root.crt"
+cp "${ONLINE}/intermediate.crt" "${ONLINE}/ca/intermediate.crt"
+chmod 644 "${ONLINE}/ca/root.crt" "${ONLINE}/ca/intermediate.crt"
+openssl rehash "${ONLINE}/ca" >/dev/null 2>&1 || true
+chmod 755 "${ONLINE}/ca"
+
 echo "PKI ready under ${STATE_DIR}"
 echo "  root:         ${OFFLINE}/root.crt"
 echo "  intermediate: ${ONLINE}/intermediate.crt"

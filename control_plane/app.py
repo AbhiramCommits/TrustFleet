@@ -16,6 +16,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
+from starlette.middleware.sessions import SessionMiddleware
 
 from .attestation import (
     AttestationError,
@@ -24,6 +25,7 @@ from .attestation import (
     verify_quote,
 )
 from .ca import CertificateAuthority, PolicyError
+from .dashboard import router as dashboard_router
 from .models import (
     EnrollRequest,
     EnrollResponse,
@@ -75,6 +77,13 @@ def create_app(
         yield
 
     app = FastAPI(title="TrustFleet Control Plane", version="1.0.0", lifespan=lifespan)
+    app.add_middleware(
+        SessionMiddleware,
+        secret_key=cfg.session_secret,
+        same_site="lax",
+        https_only=False,
+    )
+    app.include_router(dashboard_router)
     app.state.settings = cfg
     app.state.ca = ca
     app.state.golden = None

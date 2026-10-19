@@ -31,8 +31,21 @@ subjectKeyIdentifier   = hash
 authorityKeyIdentifier = keyid:always
 subjectAltName         = @server_san
 
+[v3_radius]
+basicConstraints       = critical,CA:FALSE
+keyUsage               = critical,digitalSignature,keyEncipherment
+extendedKeyUsage       = serverAuth
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always
+subjectAltName         = @radius_san
+
 [server_san]
 DNS.1 = control-plane
 DNS.2 = edge
 DNS.3 = localhost
+IP.1  = 127.0.0.1
+
+[radius_san]
+DNS.1 = radius
+DNS.2 = localhost
 IP.1  = 127.0.0.1

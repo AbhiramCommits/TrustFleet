@@ -1,0 +1,73 @@
+{
+  "realm": "trustfleet",
+  "enabled": true,
+  "displayName": "TrustFleet",
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": false,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "editUsernameAllowed": false,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "roles": {
+    "realm": [
+      {
+        "name": "operator",
+        "description": "TrustFleet fleet operator"
+      }
+    ]
+  },
+  "users": [
+    {
+      "username": "operator",
+      "enabled": true,
+      "email": "operator@trustfleet.local",
+      "firstName": "Fleet",
+      "lastName": "Operator",
+      "emailVerified": true,
+      "realmRoles": ["operator"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "operator",
+          "temporary": false
+        }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "trustfleet-dashboard",
+      "name": "TrustFleet operator dashboard",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:8000/dashboard/callback"],
+      "webOrigins": ["http://localhost:8000"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:8000/*"
+      }
+    },
+    {
+      "clientId": "trustfleet-saml",
+      "name": "TrustFleet SAML operators",
+      "enabled": true,
+      "protocol": "saml",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "redirectUris": ["http://localhost:8000/saml/acs"],
+      "attributes": {
+        "saml_assertion_consumer_url_post": "http://localhost:8000/saml/acs",
+        "saml_name_id_format": "username",
+        "saml.server.signature": "true",
+        "saml.assertion.signature": "true",
+        "saml.signature.algorithm": "RSA_SHA256",
+        "saml.client.signature": "false"
+      }
+    }
+  ]
+}

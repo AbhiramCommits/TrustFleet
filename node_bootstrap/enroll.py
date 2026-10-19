@@ -421,15 +421,19 @@ def enroll(cfg: dict, *, force: bool = False, measurements: Path | None = None) 
     (pki_dir / "node.crt.tmp").write_text(result["certificate_pem"])
     (pki_dir / "node.crt.tmp").replace(pki_dir / "node.crt")
     (pki_dir / "chain.pem").write_text(result["chain_pem"])
+    (pki_dir / "node-fullchain.pem").write_text(
+        result["certificate_pem"] + result["chain_pem"]
+    )
     shutil.copyfile(ak_pem, pki_dir / "ak.pem")
 
     agent = {
         "node_id": node_id,
         "control_plane_url": cfg["control_plane_url"],
-        "cert_path": str(pki_dir / "node.crt"),
+        "cert_path": str(pki_dir / "node-fullchain.pem"),
         "key_path": str(key),
         "ca_path": str(ca_path),
         "ak_path": str(pki_dir / "ak.pem"),
+        "status_path": str(pki_dir / "last-enrollment.json"),
         "renew_before_seconds": renew_window,
         "enroll_command": [
             sys.executable,

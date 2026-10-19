@@ -76,7 +76,8 @@ down:
 
 e2e: up
 	.venv/bin/python scripts/e2e_enroll.py
-	$(PYTEST) -m integration -q
+	$(PYTEST) -m integration -s -q
+	.venv/bin/python scripts/sso_flow.py
 
 bench:
 	@echo "bench target lands in step 6"

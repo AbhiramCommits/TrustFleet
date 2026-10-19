@@ -1,2 +1,33 @@
-FROM alpine:3.20.3
-CMD ["sh", "-c", "echo 'radius stub - implemented in step 5'; exit 0"]
+# FreeRADIUS 3.2 (Ubuntu 24.04 package, arm64-native) with EAP-TLS.
+FROM ubuntu:24.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV container=docker
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        freeradius \
+        freeradius-utils \
+        openssl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Point EAP-TLS at the TrustFleet PKI and enable CRL checking with a 5s
+# hashed ca_path reload interval (the control plane keeps that dir current).
+RUN sed -i \
+      -e 's|^[[:space:]]*default_eap_type = .*|\tdefault_eap_type = tls|' \
+      -e 's|^[[:space:]]*private_key_password = .*|\tprivate_key_password = ""|' \
+      -e 's|^[[:space:]]*private_key_file = .*|\tprivate_key_file = /etc/freeradius/3.0/certs/radius.key|' \
+      -e 's|^[[:space:]]*certificate_file = .*|\tcertificate_file = /etc/freeradius/3.0/certs/radius-chain.crt|' \
+      -e 's|^[[:space:]]*ca_file = .*|\t# ca_file disabled: CRLs are loaded from ca_path|' \
+      -e 's|^[[:space:]]*ca_path = .*|\tca_path = /pki/ca|' \
+      -e 's|^[[:space:]]*#*[[:space:]]*ca_path_reload_interval = .*|\tca_path_reload_interval = 5|' \
+      -e 's|^[[:space:]]*#*[[:space:]]*check_crl = yes|\tcheck_crl = yes|' \
+      -e 's|^[[:space:]]*tls_max_version = .*|\ttls_max_version = "1.2"|' \
+      /etc/freeradius/3.0/mods-enabled/eap
+
+COPY docker/radius/entrypoint.sh /usr/local/bin/trustfleet-radius-entrypoint
+RUN chmod 0755 /usr/local/bin/trustfleet-radius-entrypoint
+
+EXPOSE 1812/udp 1813/udp
+ENTRYPOINT ["/usr/local/bin/trustfleet-radius-entrypoint"]

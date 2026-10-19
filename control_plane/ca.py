@@ -10,7 +10,9 @@ import hashlib
 import json
 import logging
 import secrets
+import shutil
 import sqlite3
+import subprocess
 import threading
 import time
 from dataclasses import dataclass
@@ -372,6 +374,21 @@ class CertificateAuthority:
         tmp = self.crl_path.with_suffix(".pem.tmp")
         tmp.write_bytes(pem)
         tmp.replace(self.crl_path)
+
+        # FreeRADIUS loads CRLs from a hashed ca_path directory and reloads it
+        # every five seconds. Keep that directory in sync with the CRL.
+        ca_dir = self.online_dir / "ca"
+        ca_dir.mkdir(exist_ok=True)
+        root_src = self.online_dir / "root.crt"
+        intermediate_src = self.online_dir / "intermediate.crt"
+        if root_src.exists():
+            shutil.copyfile(root_src, ca_dir / "root.crt")
+        if intermediate_src.exists():
+            shutil.copyfile(intermediate_src, ca_dir / "intermediate.crt")
+        shutil.copyfile(self.crl_path, ca_dir / "crl.pem")
+        for path in (ca_dir / "root.crt", ca_dir / "crl.pem"):
+            path.chmod(0o644)
+        subprocess.run(["openssl", "rehash", str(ca_dir)], check=False, capture_output=True)
         return pem.decode()
 
     def read_crl_pem(self) -> str:

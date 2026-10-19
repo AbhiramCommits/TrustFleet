@@ -1,5 +1,5 @@
 # TrustFleet Ubuntu 24.04 node: software TPM + systemd + cloud-init first boot.
-FROM rust:1.83-bookworm AS agent-build
+FROM rust:1.99-bookworm AS agent-build
 WORKDIR /src
 COPY agent/ /src/
 RUN cargo build --release
