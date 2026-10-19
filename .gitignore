@@ -1,0 +1,50 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# Rust
+agent/target/
+target/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+terraform/envs/*/.terraform.lock.hcl.lock
+
+# Generated PKI material - never commit
+pki/state/
+pki/out/
+*.key
+*.pem
+*.crt
+*.csr
+*.srl
+*.old
+*.attr
+*.jks
+!pki/README.md
+
+# Generated runtime artifacts
+runtime/
+*.log
+docs/eap_tls_results.txt.tmp
+docs/ansible_idempotence.txt.tmp
+docs/ci_local_run.txt.tmp
+
+# OS / editor
+.DS_Store
+*.swp
+.idea/
+.vscode/

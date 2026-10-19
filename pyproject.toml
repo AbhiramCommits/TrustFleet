@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "trustfleet"
+version = "0.1.0"
+description = "Hybrid fleet provisioning with TPM2 measured-boot attested x509 identity"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi==0.115.6",
+  "uvicorn==0.34.0",
+  "cryptography==44.0.0",
+  "httpx==0.28.1",
+  "pydantic==2.10.4",
+  "python-multipart==0.0.20",
+  "authlib==1.4.0",
+  "itsdangerous==2.2.0",
+  "PyYAML==6.0.2",
+  "docker==7.1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest==8.3.4",
+  "pytest-cov==6.0.0",
+  "ruff==0.8.4",
+  "ansible-core==2.17.8",
+  "ansible-lint==24.12.2",
+]
+
+[tool.setuptools]
+packages = ["control_plane", "bench"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+exclude = [".venv", "pki/state", "terraform", "agent/target"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "unit: fast tests with no external services",
+  "integration: tests requiring docker containers",
+]
+addopts = "-ra --strict-markers"

@@ -1,0 +1,20 @@
+# Exact tool versions captured with --version during this build.
+# Regenerate with: make versions
+terraform 1.16.5 (darwin_arm64)
+python 3.11.14
+rustc 1.99.1 (58cf8f9c6 2026-10-13)
+cargo 1.99.1 (58cf8f9c6 2026-10-13)
+docker 29.8.2 (build 7fc2dff)
+docker compose v5.6.0
+openssl 3.3.6 (LibreSSL, host macOS); OpenSSL 3.0.13 in Ubuntu 24.04 containers
+uvicorn 0.34.0
+fastapi 0.115.6
+cryptography 44.0.0
+ansible-core 2.17.8
+ansible-lint 24.12.2
+ruff 0.8.4
+pytest 8.3.4
+ubuntu 24.04 (container base)
+fedora 40 (container base)
+keycloak 26.0.7 (quay.io/keycloak/keycloak)
+freeradius-server 3.2.5 (docker.io/freeradius/freeradius-server)

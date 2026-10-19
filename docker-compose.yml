@@ -1,0 +1,30 @@
+services:
+  ca:
+    image: alpine:3.20.3
+    command: ["sh", "-c", "echo 'ca stub'; exit 0"]
+    networks: [trustfleet]
+  control-plane:
+    image: alpine:3.20.3
+    command: ["sh", "-c", "echo 'control-plane stub'; exit 0"]
+    networks: [trustfleet]
+  radius:
+    image: alpine:3.20.3
+    command: ["sh", "-c", "echo 'radius stub'; exit 0"]
+    networks: [trustfleet]
+  idp:
+    image: alpine:3.20.3
+    command: ["sh", "-c", "echo 'idp stub'; exit 0"]
+    networks: [trustfleet]
+  node-ubuntu:
+    image: alpine:3.20.3
+    command: ["sh", "-c", "echo 'node-ubuntu stub'; exit 0"]
+    networks: [trustfleet]
+  node-fedora:
+    image: alpine:3.20.3
+    command: ["sh", "-c", "echo 'node-fedora stub'; exit 0"]
+    networks: [trustfleet]
+
+networks:
+  trustfleet:
+    name: trustfleet
+    driver: bridge

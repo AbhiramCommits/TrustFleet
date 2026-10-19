@@ -1,0 +1,5 @@
+---
+# RADIUS client role: implemented in step 4.
+- name: Placeholder
+  ansible.builtin.debug:
+    msg: radius_client role placeholder

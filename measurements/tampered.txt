@@ -1,0 +1,5 @@
+# A tampered kernel measurement produces a different PCR 4 value.
+0:firmware:UEFI:firmware-v1
+1:bootloader:GRUB:2.12-trustfleet
+4:kernel:KERNEL:6.8.0-40-tampered-by-attacker
+7:secureboot:SecureBoot:enabled

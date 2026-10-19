@@ -1,0 +1,5 @@
+---
+# Base role: implemented in step 4.
+- name: Placeholder
+  ansible.builtin.debug:
+    msg: base role placeholder

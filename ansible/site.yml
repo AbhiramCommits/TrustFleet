@@ -1,0 +1,8 @@
+---
+- name: Converge TrustFleet nodes
+  hosts: all
+  become: true
+  roles:
+    - base
+    - tpm_enroll
+    - radius_client

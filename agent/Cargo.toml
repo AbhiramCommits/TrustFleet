@@ -1,0 +1,14 @@
+[package]
+name = "trustfleet-agent"
+version = "0.1.0"
+edition = "2021"
+description = "TrustFleet mTLS node agent"
+license = "Apache-2.0"
+
+[workspace]
+
+[dependencies]
+
+[[bin]]
+name = "trustfleet-agent"
+path = "src/main.rs"
