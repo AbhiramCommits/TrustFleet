@@ -142,7 +142,7 @@ def main() -> int:
         "per-stage numbers show that contention rather than hiding it."
     )
     lines.append(
-        "- The FreeRADIUS package (3.2.3) did not reload a rewritten CRL via "
+        "- The FreeRADIUS 3.2.5 package did not reload a rewritten CRL via "
         "`ca_path_reload_interval`; a 3-second CRL hash poll restarts radiusd instead. "
         "This is the measured CRL refresh window."
     )

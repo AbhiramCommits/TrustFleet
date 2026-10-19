@@ -87,4 +87,4 @@ Every number below was produced by a command in this build. No estimates.
 
 - All enrollments, TPM quotes, CA signatures, EAP-TLS handshakes, and OIDC logins ran against real containers in this build.
 - Concurrency 10 has lower throughput than concurrency 1 on this host because RSA key generation, swtpm, and the CA compete for the same CPU cores; the per-stage numbers show that contention rather than hiding it.
-- The FreeRADIUS package (3.2.3) did not reload a rewritten CRL via `ca_path_reload_interval`; a 3-second CRL hash poll restarts radiusd instead. This is the measured CRL refresh window.
+- The FreeRADIUS 3.2.5 package did not reload a rewritten CRL via `ca_path_reload_interval`; a 3-second CRL hash poll restarts radiusd instead. This is the measured CRL refresh window.

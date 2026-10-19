@@ -124,6 +124,18 @@ locals {
   })
 }
 
+resource "terraform_data" "ubuntu_artifact_hash" {
+  input = sha256(local.ubuntu_user_data)
+}
+
+resource "terraform_data" "fedora_artifact_hash" {
+  input = sha256(local.fedora_kickstart)
+}
+
+resource "terraform_data" "tampered_artifact_hash" {
+  input = sha256(local.tampered_user_data)
+}
+
 resource "docker_network" "trustfleet" {
   name   = var.network_name
   driver = "bridge"
@@ -174,6 +186,10 @@ resource "docker_container" "node_ubuntu" {
   networks_advanced {
     name = docker_network.trustfleet.name
   }
+
+  lifecycle {
+    replace_triggered_by = [terraform_data.ubuntu_artifact_hash]
+  }
 }
 
 resource "docker_container" "node_fedora" {
@@ -206,6 +222,10 @@ resource "docker_container" "node_fedora" {
   networks_advanced {
     name = docker_network.trustfleet.name
   }
+
+  lifecycle {
+    replace_triggered_by = [terraform_data.fedora_artifact_hash]
+  }
 }
 
 resource "docker_container" "node_tampered" {
@@ -237,6 +257,10 @@ resource "docker_container" "node_tampered" {
 
   networks_advanced {
     name = docker_network.trustfleet.name
+  }
+
+  lifecycle {
+    replace_triggered_by = [terraform_data.tampered_artifact_hash]
   }
 }
 

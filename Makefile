@@ -63,6 +63,7 @@ pki:
 	docker run --rm -v "$(PWD)/pki/state:/pki" trustfleet/ca:0.1.0 /app/pki/bootstrap_ca.sh /pki
 
 up: pki
+	test -s pki/state/offline/root.crt
 	docker compose build
 	docker build -f docker/Dockerfile.node-ubuntu -t trustfleet/node-ubuntu:0.1.0 .
 	docker build -f docker/Dockerfile.node-fedora -t trustfleet/node-fedora:0.1.0 .
@@ -70,6 +71,8 @@ up: pki
 	terraform -chdir=terraform/envs/onprem init -input=false >/dev/null
 	terraform -chdir=terraform/envs/onprem apply -auto-approve
 	docker compose up -d ca control-plane edge radius idp
+	@for i in $$(seq 1 60); do curl -fsS http://localhost:8000/healthz >/dev/null 2>&1 && break; sleep 2; done
+	@for i in $$(seq 1 90); do curl -fsS http://localhost:8081/realms/trustfleet/.well-known/openid-configuration >/dev/null 2>&1 && break; sleep 2; done
 
 down:
 	docker compose down --remove-orphans
