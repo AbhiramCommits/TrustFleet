@@ -6,7 +6,7 @@ RUFF := .venv/bin/ruff
 PYTEST := .venv/bin/pytest
 ANSIBLE := .venv/bin/ansible-playbook
 
-.PHONY: setup versions fmt lint test ks-validate tf up down e2e bench ci ci-lint ci-unit ci-iac ci-e2e ci-bench clean
+.PHONY: setup versions fmt lint test ks-validate tf pki up down e2e bench ci ci-lint ci-unit ci-iac ci-e2e ci-bench clean
 
 setup:
 	$(PYTHON) -m venv .venv
