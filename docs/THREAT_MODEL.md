@@ -13,7 +13,7 @@ policy and that the quote contains the control plane's single-use nonce.**
 | Offline root CA key | `pki/state/offline/root.key`, never mounted into the control plane | Signs the intermediate; compromise rebuilds the whole PKI |
 | Online intermediate key | `pki/state/online/intermediate.key`, mounted into the CA/control plane | Signs 24h node leaves and the CRL |
 | Node TLS private key | node filesystem `/var/lib/trustfleet/pki/node.key`, mode 0600 | Proves the node's mTLS/EAP-TLS identity |
-| TPM attestation key (AK) | software TPM state under `/var/lib/trustfleet/tpm` | Signs PCR quotes; binds attestation to the node |
+| TPM attestation key (AK) | the TPM (in Docker: files under `/var/lib/trustfleet/tpm`) | Signs PCR quotes; binds attestation to the node |
 | Golden PCR policy | `docs/golden_pcrs.json`, shipped to CA and nodes | Defines the expected boot measurements |
 | Certificate ledger + CRL | SQLite + `pki/state/online/crl.pem` | Revocation and operator visibility |
 | IdP session | Keycloak + signed dashboard cookie | Operator authority to revoke certificates |
@@ -22,7 +22,8 @@ policy and that the quote contains the control plane's single-use nonce.**
 
 | # | Threat | Control in TrustFleet | Residual risk |
 |---|---|---|---|
-| T1 | Attacker boots a tampered kernel or bootloader | Enrollment quote is compared byte-for-byte against golden PCRs 0/1/4/7; mismatch returns `REJECTED_PCR_MISMATCH` and no certificate | The measurements in this lab are simulated strings; real IMA/UEFI events would need a real TPM and Secure Boot chain |
+| T1 | Attacker boots a tampered kernel or bootloader | Enrollment quote is compared byte-for-byte against golden PCRs 0/1/4/7; mismatch returns `REJECTED_PCR_MISMATCH` and no certificate | On Google Cloud the measurements come from the real firmware and boot loader; in Docker they are simulated strings. The kernel command line, the initrd and running software are not covered |
+| T1b | Software TPM that replays a genuine boot log | With `TF_AK_REGISTRY`, the quote must be signed by the TPM key that the cloud provider reports for that machine: `REJECTED_AK_UNKNOWN` | Without the registry (the Docker setup) this attack gets a certificate |
 | T2 | Replay of a previously valid quote | Nonces are 32 random bytes, node-bound, single-use, and expire after 120s; quote `extraData` must equal the nonce | A stolen live nonce within TTL could be used by a different machine only if it also holds the AK |
 | T3 | CSR impersonates another node | CSR CN, URI SAN (`trustfleet://fleet/<node>`) and ledger identity must match the attesting node; CA:TRUE and weak keys are rejected | A compromised CA could ignore policy; the intermediate key is the trust root of this gate |
 | T4 | Stolen node certificate/key | Leaves live 24h; revocation writes a CRL; agent gets 403 on the next heartbeat; EAP-TLS rejects after the CRL refresh window; node can re-enroll with a fresh TPM quote | Revocation is not instantaneous for FreeRADIUS (measured 3.05s here) and depends on the CRL being refreshed |
@@ -46,8 +47,7 @@ policy and that the quote contains the control plane's single-use nonce.**
 
 ## Deliberate simplifications
 
-- Software TPM (`swtpm`) inside privileged containers, not a discrete/firmware TPM.
-- Simulated boot measurement strings instead of real UEFI/GRUB/IMA event logs.
+- The Docker setup uses a software TPM (`swtpm`) and simulated boot measurements. The Google Cloud setup uses a virtual TPM and real ones.
 - Root and intermediate keys are unencrypted PEM files in a lab directory.
 - Keycloak runs in `start-dev` mode with a demo operator (`operator`/`operator`)
   and `sslRequired=none` on localhost so the automated OIDC flow works over HTTP.
@@ -60,7 +60,7 @@ policy and that the quote contains the control plane's single-use nonce.**
 
 ## Production changes
 
-- Validate TPM EK certificates against the vendor root and use TPM policy
+- On physical machines, validate TPM EK certificates against the vendor root and use TPM policy
   sessions / non-exportable keys.
 - Enforce UEFI Secure Boot, measured boot event logs, and IMA appraisal; compare
   event logs and PCRs, not just four final PCR values.

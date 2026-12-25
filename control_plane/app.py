@@ -20,6 +20,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from .attestation import (
     AttestationError,
+    AttestationKeyRegistry,
     GoldenPCRPolicy,
     NonceStore,
     verify_quote,
@@ -74,6 +75,8 @@ def create_app(
             app.state.ca.generate_crl()
         if app.state.golden is None:
             app.state.golden = GoldenPCRPolicy.load(cfg.golden_pcrs)
+        if cfg.ak_registry is not None:
+            app.state.ak_registry = AttestationKeyRegistry.load(cfg.ak_registry)
         yield
 
     app = FastAPI(title="TrustFleet Control Plane", version="1.0.0", lifespan=lifespan)
@@ -87,6 +90,7 @@ def create_app(
     app.state.settings = cfg
     app.state.ca = ca
     app.state.golden = None
+    app.state.ak_registry = None
     app.state.nonces = nonce_store or NonceStore(ttl_seconds=cfg.nonce_ttl_seconds)
 
     @app.get("/healthz")
@@ -127,6 +131,8 @@ def create_app(
                 nonce_hex=payload.nonce,
                 golden=golden,
             )
+            if request.app.state.ak_registry is not None:
+                request.app.state.ak_registry.check(payload.node_id, attestation["ak_fingerprint"])
         except AttestationError as exc:
             return _rejection(exc, ca, payload.node_id)
 

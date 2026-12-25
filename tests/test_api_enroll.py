@@ -169,3 +169,26 @@ def test_revoke_endpoint_requires_operator_token(api):
     )
     assert allowed.status_code == 200
     assert ca.is_revoked(issued.serial)
+
+
+def test_only_the_registered_tpm_key_can_enroll(tmp_path, ak_key):
+    """A software TPM can reproduce the expected PCRs, but not the node's own key."""
+    import json
+    from dataclasses import replace
+
+    from cryptography.hazmat.primitives.asymmetric import rsa
+
+    from tests.conftest import make_test_ca
+
+    registry = tmp_path / "ak_registry.json"
+    registry.write_text(json.dumps({NODE: build_quote("00", GOLDEN, ak_key)[3]}))
+    ca = make_test_ca(tmp_path)
+    cfg = replace(make_settings(tmp_path), ak_registry=registry)
+    with TestClient(create_app(settings=cfg, ca=ca)) as client:
+        assert _enroll(client, ca, ak_key=ak_key).status_code == 200
+        other = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        refused = _enroll(client, ca, ak_key=other)
+        assert refused.status_code == 403
+        assert refused.json()["error_code"] == "REJECTED_AK_UNKNOWN"
+        unknown = _enroll(client, ca, node_id="node-test-02", ak_key=ak_key)
+        assert unknown.json()["error_code"] == "REJECTED_NODE_UNKNOWN"
