@@ -39,6 +39,11 @@ run "network_ingress_is_restricted" {
   }
 
   assert {
+    condition     = alltrue([for s in aws_subnet.public : s.map_public_ip_on_launch])
+    error_message = "Without a NAT gateway, nodes need a public address to install packages."
+  }
+
+  assert {
     condition     = length(output.subnet_ids) == 2
     error_message = "The VPC must have exactly two subnets."
   }
@@ -88,6 +93,11 @@ run "node_cloudinit_and_hardening" {
   }
 
   assert {
+    condition     = strcontains(output.user_data, "/var/lib/trustfleet/tpm/** rwk,")
+    error_message = "AppArmor must let swtpm use its state folder, or no Ubuntu node can enroll."
+  }
+
+  assert {
     condition     = output.imds_tokens_required
     error_message = "IMDSv2 (http_tokens=required) must be enforced."
   }
@@ -100,6 +110,30 @@ run "node_cloudinit_and_hardening" {
   assert {
     condition     = strcontains(output.iam_policy_json, "logs:PutLogEvents")
     error_message = "The instance profile must carry the least-privilege logging policy."
+  }
+}
+
+run "real_enroll_script_fits_into_user_data" {
+  command = plan
+
+  module {
+    source = "./modules/node"
+  }
+
+  variables {
+    name               = "node-test-02"
+    subnet_id          = "subnet-123"
+    security_group_ids = ["sg-123"]
+    ami_id             = "ami-123"
+    control_plane_url  = "https://control-plane.test:8443"
+    ca_url             = "https://ca.test:8443"
+    enroll_script      = file("../node_bootstrap/enroll.py")
+    expected_pcrs      = { "0" = "1e705ab883109837e1620b43022ac02d262a72daee469645724f51ee0e7d56e7" }
+  }
+
+  assert {
+    condition     = output.user_data_bytes <= 16384
+    error_message = "AWS accepts at most 16 KB of user data."
   }
 }
 

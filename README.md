@@ -4,7 +4,7 @@ Gives a machine a short-lived certificate only after it proves, with a signed TP
 The certificate then opens mutual TLS to the control plane and 802.1X network access through FreeRADIUS.
 Operators can revoke it from a dashboard behind Keycloak.
 
-Environment: three Google Cloud machines (Ubuntu 24.04, Secure Boot, virtual TPM) for the boot tests, and Docker on an Apple M3 with software TPMs for the rest.
+Environment: three Google Cloud machines (Ubuntu 24.04, Secure Boot, virtual TPM) for the boot tests, two AWS machines for the network and first-boot test, and Docker on an Apple M3 with software TPMs for the rest.
 
 ```
 node: key + CSR + TPM quote over a one-time nonce
@@ -60,14 +60,26 @@ Time to enroll, 50 enrollments at each level:
 
 That is 1.07 enrollments per second one at a time and 3.26 with ten at a time.
 
-Sources: [Google Cloud run](docs/gcp_attestation.json), [measured results](docs/RESULTS.md), [EAP-TLS output](docs/eap_tls_results.txt), [sign-in trace](docs/sso_flow.txt), [threat model](docs/THREAT_MODEL.md).
+### AWS network and first boot
+
+Terraform created 14 resources in a real account and deleted them again. No control plane ran there, so no certificate was issued.
+
+| Case | Outcome |
+|---|---|
+| Second `terraform plan` | No changes |
+| Ports 22 and 443 from the internet | Closed on both machines |
+| Metadata tokens required, disks encrypted | Yes on both machines |
+| First boot, original setup | Failed: Ubuntu's AppArmor profile kept the software TPM out of its own folder |
+| First boot, after the fix | Software TPM running; enrollment stopped at the missing control plane, as expected |
+
+Sources: [Google Cloud run](docs/gcp_attestation.json), [AWS check](docs/aws_apply.json), [measured results](docs/RESULTS.md), [EAP-TLS output](docs/eap_tls_results.txt), [sign-in trace](docs/sso_flow.txt), [threat model](docs/THREAT_MODEL.md).
 
 ## What has been checked
 
 | Checked | Not checked |
 |---|---|
 | Quotes from Google Cloud virtual TPMs and from `swtpm`, good and tampered | A physical TPM chip |
-| The Google Cloud setup, created and deleted with Terraform | The AWS setup: planned and tested with mocks only |
+| The Google Cloud and AWS setups, created and deleted with Terraform | Enrollment on AWS: its CA machine is an empty server with nothing installed |
 | Unit, Rust and Terraform tests, in CI | RADIUS and Keycloak on Google Cloud |
 | EAP-TLS with `eapol_test` | A real access point or switch |
 | Keycloak sign-in with OIDC and PKCE | SAML: only the client is configured |
@@ -95,6 +107,15 @@ python3 scripts/gcp_attest.py
 scripts/gcp_down.sh
 ```
 
+To repeat the AWS check (about $0.05 an hour until the last step):
+
+```bash
+export AWS_PROFILE=...
+scripts/aws_up.sh
+python3 scripts/aws_check.py
+scripts/aws_down.sh
+```
+
 The dashboard is at http://localhost:8000/dashboard (demo login `operator` / `operator`). The [runbook](docs/RUNBOOK.md) covers rotation and revocation.
 
 ## Limitations
@@ -112,3 +133,5 @@ The dashboard is at http://localhost:8000/dashboard (demo login `operator` / `op
 - Every layer has to check the certificate itself. The TLS proxy refused expired and foreign certificates, but the app behind it trusted a header. It checked the serial number and nothing else until I added issuer and expiry checks.
 - Short lifetimes do not replace revocation. A 24-hour certificate still leaves a stolen key usable for up to a day.
 - Revocation is as fast as its slowest consumer: 0.06 s for the API, 3 s for FreeRADIUS.
+- A container is not a small server. Every Docker test passed, but on a normal Ubuntu machine no node could have enrolled, because AppArmor is active there and not in the container. I only saw it by booting one and reading its log.
+- A plan that passes with mocks can still be impossible to use. The start script was over AWS's 16 KB limit, and the nodes had no way to reach the internet to install their packages.

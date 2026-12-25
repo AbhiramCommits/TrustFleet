@@ -57,10 +57,12 @@ resource "aws_vpc" "this" {
 }
 
 resource "aws_subnet" "public" {
-  count                   = length(var.public_subnet_cidrs)
-  vpc_id                  = aws_vpc.this.id
-  cidr_block              = var.public_subnet_cidrs[count.index]
-  map_public_ip_on_launch = false
+  count      = length(var.public_subnet_cidrs)
+  vpc_id     = aws_vpc.this.id
+  cidr_block = var.public_subnet_cidrs[count.index]
+  # There is no NAT gateway, so without a public address a node can't install its packages.
+  # The security groups still accept nothing from outside var.ssh_cidr and the VPC.
+  map_public_ip_on_launch = true
   availability_zone       = var.availability_zones[count.index]
   tags                    = merge(var.tags, { Name = "${var.name}-public-${count.index}" })
 }

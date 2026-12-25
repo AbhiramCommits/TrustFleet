@@ -7,8 +7,7 @@ All commands are run from the repository root unless stated otherwise.
 - Docker Engine/Desktop with compose v2 (`docker compose version`).
 - Terraform >= 1.7 (this build used 1.16.5).
 - Python 3.11 with venv, Rust stable, GNU Make.
-- No AWS credentials are needed for `make tf`; the dev environment is plan-only
-  with mocked provider tests.
+- No AWS credentials are needed for `make tf`. `scripts/aws_up.sh` creates the dev environment in a real account
 
 ## Bring up / rebuild the on-prem target
 

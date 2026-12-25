@@ -60,6 +60,14 @@ write_files:
     content: |
       ${indent(6, enroll_script)}
 
+  # Ubuntu's AppArmor profile for swtpm allows only a few folders. Docker does not apply it.
+  - path: /etc/apparmor.d/local/usr.bin.swtpm
+    owner: root:root
+    permissions: '0644'
+    content: |
+      /var/lib/trustfleet/tpm/ r,
+      /var/lib/trustfleet/tpm/** rwk,
+
   - path: /etc/systemd/system/swtpm-trustfleet.service
     owner: root:root
     permissions: '0644'
@@ -155,5 +163,7 @@ runcmd:
   - [systemctl, enable, trustfleet-agent.service]
   - [systemctl, enable, --now, trustfleet-enroll.service]
   - [systemctl, enable, --now, trustfleet-rotate.timer]
+  - 'echo "software TPM: $(systemctl is-active swtpm-trustfleet.service)"'
+  - 'echo "enrollment: $(journalctl -u trustfleet-enroll.service -o cat --no-pager | grep -E "^[A-Z_]+ (node|detail)=" | tail -1)"'
 
 final_message: "TrustFleet node ${node_id} first boot complete"
