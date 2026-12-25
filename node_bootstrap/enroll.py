@@ -3,8 +3,9 @@
 
 Runs inside the node (cloud-init, Kickstart %post, or an operator shell):
 
-1. reset the software TPM and extend PCRs 0/1/4/7 from ``measurements.txt``
-2. create an RSA attestation key (AK) and a 3072-bit TLS key + CSR
+1. read PCRs 0/1/4/7, which the firmware and boot loader extended (``"tpm": "device"``), or
+   reset a software TPM and extend them from ``measurements.txt`` (the default)
+2. load the TPM's attestation key (AK) and create a 3072-bit TLS key + CSR
 3. request a nonce, quote the PCRs with the AK, and POST CSR + quote to the CA
 4. persist the issued leaf, chain, agent config, and enrollment status
 
@@ -35,6 +36,10 @@ from pathlib import Path
 LOG = logging.getLogger("trustfleet.enroll")
 PCRS = (0, 1, 4, 7)
 SWTPM_UNIT = "swtpm-trustfleet.service"
+AK_ATTRIBUTES = "fixedtpm|fixedparent|sensitivedataorigin|userwithauth|restricted|sign"
+# Google Cloud stores the public template of the RSA attestation key here. The key made from it
+# is the one that `gcloud compute instances get-shielded-identity` reports for the machine.
+GCE_AK_TEMPLATE_NV = "0x1c10001"
 
 
 class EnrollmentError(Exception):
@@ -153,6 +158,9 @@ def wait_tpm_ready(cfg: dict, timeout: float = 30.0) -> None:
 
 def tpm_env(cfg: dict) -> dict[str, str]:
     env = os.environ.copy()
+    if cfg.get("tpm") == "device":
+        env["TPM2TOOLS_TCTI"] = "device:/dev/tpmrm0"
+        return env
     env["TPM2TOOLS_TCTI"] = f"swtpm:host=127.0.0.1,port={cfg['swtpm_port']}"
     return env
 
@@ -186,10 +194,14 @@ def extend_pcrs(cfg: dict, measurements: Path) -> dict[str, str]:
     for pcr, data in read_measurements(measurements):
         digest = hashlib.sha256(data.encode()).hexdigest()
         tpm(cfg, "pcrextend", f"{pcr}:sha256={digest}")
-    output = tpm(cfg, "pcrread", "sha256:" + ",".join(str(p) for p in PCRS))
-    values = parse_pcrread(output)
+    values = read_pcrs(cfg)
     log("pcr_extended", measurements=str(measurements), pcrs=values)
     return values
+
+
+def read_pcrs(cfg: dict) -> dict[str, str]:
+    output = tpm(cfg, "pcrread", "sha256:" + ",".join(str(p) for p in PCRS))
+    return parse_pcrread(output)
 
 
 def parse_pcrread(output: str) -> dict[str, str]:
@@ -199,6 +211,26 @@ def parse_pcrread(output: str) -> dict[str, str]:
         if len(parts) == 2 and parts[0].isdigit() and parts[1].startswith("0x"):
             values[parts[0]] = parts[1][2:].lower()
     return values
+
+
+def gce_ak(cfg: dict, work: Path) -> tuple[Path, Path]:
+    """Recreate the attestation key that Google Cloud publishes for this machine."""
+    template = work / "ak.template"
+    tpm(cfg, "nvread", GCE_AK_TEMPLATE_NV, "-C", "o", "-o", str(template))
+    # TPMT_PUBLIC for RSA-2048: 24 bytes of parameters, then the 256-byte unique field.
+    data = template.read_bytes()
+    if len(data) != 280 or data[:4] != b"\x00\x01\x00\x0b":
+        raise EnrollmentError("AK_TEMPLATE_UNKNOWN", f"{len(data)} bytes, expected RSA-2048")
+    # tpm2_createprimary reads the field as a C struct: a little-endian size, then the bytes.
+    (work / "ak.unique").write_bytes((256).to_bytes(2, "little") + data[24:])
+    tpm(
+        cfg,
+        "createprimary",
+        *("-C", "e", "-G", "rsa2048:rsassa-sha256:null", "-g", "sha256"),
+        *("-a", AK_ATTRIBUTES, "-u", str(work / "ak.unique"), "-c", str(work / "ak.ctx")),
+    )
+    tpm(cfg, "readpublic", "-c", str(work / "ak.ctx"), "-f", "pem", "-o", str(work / "ak.pem"))
+    return work / "ak.ctx", work / "ak.pem"
 
 
 def tpm_setup(cfg: dict, work: Path) -> tuple[Path, Path]:
@@ -235,7 +267,7 @@ def tpm_setup(cfg: dict, work: Path) -> tuple[Path, Path]:
         "-r",
         str(work / "ak.priv"),
         "-a",
-        "fixedtpm|fixedparent|sensitivedataorigin|userwithauth|restricted|sign",
+        AK_ATTRIBUTES,
         "-c",
         str(work / "ak.ctx"),
     )
@@ -395,9 +427,13 @@ def enroll(cfg: dict, *, force: bool = False, measurements: Path | None = None) 
         return 0
 
     started = time.perf_counter()
-    reset_swtpm(cfg)
-    pcrs = extend_pcrs(cfg, measurement_file)
-    _ak_ctx, ak_pem = tpm_setup(cfg, work)
+    if cfg.get("tpm") == "device":
+        pcrs = read_pcrs(cfg)
+        _ak_ctx, ak_pem = gce_ak(cfg, work)
+    else:
+        reset_swtpm(cfg)
+        pcrs = extend_pcrs(cfg, measurement_file)
+        _ak_ctx, ak_pem = tpm_setup(cfg, work)
     key, csr, _ = make_key_and_csr(node_id, pki_dir, work)
     csr_pem = csr.read_text()
     base = cfg["control_plane_url"].rstrip("/")

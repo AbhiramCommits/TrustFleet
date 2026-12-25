@@ -17,6 +17,7 @@ class Settings:
     pki_dir: Path
     golden_pcrs: Path
     db_path: Path
+    ak_registry: Path | None
     nonce_ttl_seconds: int
     leaf_lifetime_hours: int
     server_cert: Path
@@ -40,6 +41,10 @@ class Settings:
             pki_dir=Path(os.environ.get("TF_PKI_DIR", "pki/state")),
             golden_pcrs=Path(os.environ.get("TF_GOLDEN_PCRS", "docs/golden_pcrs.json")),
             db_path=Path(os.environ.get("TF_DB_PATH", str(state_dir / "ledger.sqlite3"))),
+            # Without a registry, any TPM key is accepted (the local software TPMs).
+            ak_registry=Path(os.environ["TF_AK_REGISTRY"])
+            if os.environ.get("TF_AK_REGISTRY")
+            else None,
             nonce_ttl_seconds=int(os.environ.get("TF_NONCE_TTL", "120")),
             leaf_lifetime_hours=int(os.environ.get("TF_LEAF_HOURS", "24")),
             server_cert=Path(

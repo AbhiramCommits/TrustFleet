@@ -1,0 +1,9 @@
+# Used on top of docker-compose.yml on Google Cloud. See scripts/gcp_up.sh.
+services:
+  control-plane:
+    environment:
+      TF_GOLDEN_PCRS: /etc/trustfleet/golden_pcrs.json
+      # Set TF_AK_REGISTRY to nothing to accept any TPM key (only for the comparison).
+      TF_AK_REGISTRY: ${TF_AK_REGISTRY-/etc/trustfleet/ak_registry.json}
+    volumes:
+      - ./runtime/gcp:/etc/trustfleet:ro

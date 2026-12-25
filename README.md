@@ -4,19 +4,40 @@ Gives a machine a short-lived certificate only after it proves, with a signed TP
 The certificate then opens mutual TLS to the control plane and 802.1X network access through FreeRADIUS.
 Operators can revoke it from a dashboard behind Keycloak.
 
-Environment: everything below ran on one Apple M3 laptop in Docker. The TPMs are software (`swtpm`), and the boot measurements are simulated. The AWS setup has only been planned, never created.
+Environment: three Google Cloud machines (Ubuntu 24.04, Secure Boot, virtual TPM) for the boot tests, and Docker on an Apple M3 with software TPMs for the rest.
 
 ```
 node: key + CSR + TPM quote over a one-time nonce
         |
         v
-control plane: quote signature, nonce, PCRs 0/1/4/7 match -> CA issues a 24-hour certificate
+control plane: quote signature, nonce, PCRs 0/1/4/7 and the node's TPM key match
+        |      -> CA issues a 24-hour certificate
         |
         +-> agent heartbeats over mTLS
         +-> EAP-TLS through FreeRADIUS, with a revocation list
 ```
 
 ## Results
+
+### Google Cloud machines with a virtual TPM
+
+The firmware and boot loader fill the PCRs. The control plane gets each machine's TPM key from Google, not from the node.
+
+| Case | Outcome |
+|---|---|
+| Two machines booted from the same image | Both got a certificate and sent a heartbeat |
+| Ordinary reboot | Certificate issued |
+| Secure Boot turned off | Refused: PCRs 1, 4 and 7 changed |
+| One letter changed in two places in the boot loader file | Refused: PCR 4 changed |
+| Both changes undone | Certificate issued |
+| One node asks for the other's certificate | Refused: `REJECTED_AK_UNKNOWN` |
+| Software TPM that replays the real boot log, key not checked | **Certificate issued** |
+| The same attack, key checked | Refused: `REJECTED_AK_UNKNOWN` |
+| Revoked certificate | Agent refused: `REJECTED_REVOKED` |
+
+Over 20 enrollments, a TPM quote took 258 ms (p95 306) and a whole enrollment 2.2 s (p95 4.0) on small shared machines.
+
+### Docker with software TPMs
 
 | Case | Outcome |
 |---|---|
@@ -39,14 +60,15 @@ Time to enroll, 50 enrollments at each level:
 
 That is 1.07 enrollments per second one at a time and 3.26 with ten at a time.
 
-Sources: [measured results](docs/RESULTS.md), [EAP-TLS output](docs/eap_tls_results.txt), [sign-in trace](docs/sso_flow.txt), [threat model](docs/THREAT_MODEL.md).
+Sources: [Google Cloud run](docs/gcp_attestation.json), [measured results](docs/RESULTS.md), [EAP-TLS output](docs/eap_tls_results.txt), [sign-in trace](docs/sso_flow.txt), [threat model](docs/THREAT_MODEL.md).
 
 ## What has been checked
 
 | Checked | Not checked |
 |---|---|
-| Quotes from real `swtpm` instances, good and tampered | A hardware TPM or a cloud vTPM |
-| Unit, Rust and Terraform tests (mocked AWS), in CI | Creating the AWS resources |
+| Quotes from Google Cloud virtual TPMs and from `swtpm`, good and tampered | A physical TPM chip |
+| The Google Cloud setup, created and deleted with Terraform | The AWS setup: planned and tested with mocks only |
+| Unit, Rust and Terraform tests, in CI | RADIUS and Keycloak on Google Cloud |
 | EAP-TLS with `eapol_test` | A real access point or switch |
 | Keycloak sign-in with OIDC and PKCE | SAML: only the client is configured |
 | Expiry and rotation in the control plane's tests | A node running for a full day and renewing on its own |
@@ -64,18 +86,29 @@ make test
 make down
 ```
 
+To repeat the Google Cloud run, create an empty project with billing. It costs about $0.08 an hour until the last step deletes the project.
+
+```bash
+export PROJECT_ID=...
+scripts/gcp_up.sh
+python3 scripts/gcp_attest.py
+scripts/gcp_down.sh
+```
+
 The dashboard is at http://localhost:8000/dashboard (demo login `operator` / `operator`). The [runbook](docs/RUNBOOK.md) covers rotation and revocation.
 
 ## Limitations
 
-- The TPM's own certificate is not checked, so the CA cannot tell a software TPM from a real one.
-- A quote covers PCR values extended from a text file, not a real firmware log.
+- The TPM key check needs a list of known keys (`TF_AK_REGISTRY`). The Docker setup has none, so it accepts any TPM.
+- The expected PCRs come from the first boot of one image. A boot loader or firmware update needs new values.
+- PCRs 0, 1, 4 and 7 stop at the boot loader. The kernel command line and the initrd (PCRs 8 and 9) are not checked.
+- In Docker, PCR values come from a text file, not from a boot.
 - FreeRADIUS did not reload its revocation list, so its container restarts when the list changes. That is the 3-second delay.
 - CA keys are plain files, and Keycloak runs in development mode with demo passwords.
 
 ## What I learned
 
-- Attestation proves only what was measured. The TPM signs the PCR values faithfully, whoever fed them in.
+- Matching PCRs are not enough. The boot log is readable, so I could replay it into a software TPM, get the same PCR values and receive a certificate. Checking whose TPM key signed the quote closed that hole.
 - Every layer has to check the certificate itself. The TLS proxy refused expired and foreign certificates, but the app behind it trusted a header. It checked the serial number and nothing else until I added issuer and expiry checks.
 - Short lifetimes do not replace revocation. A 24-hour certificate still leaves a stolen key usable for up to a day.
 - Revocation is as fast as its slowest consumer: 0.06 s for the API, 3 s for FreeRADIUS.

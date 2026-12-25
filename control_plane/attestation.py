@@ -209,6 +209,37 @@ class GoldenPCRPolicy:
         return self.values[pcr]
 
 
+class AttestationKeyRegistry:
+    """Which attestation key belongs to which node.
+
+    A quote only proves that *some* key signed it. Software can hold a key too, and it can
+    replay a boot log to reach the expected PCR values. The registry holds the key that the
+    platform reports for each machine, so only that machine's TPM can enroll as the node.
+    """
+
+    def __init__(self, keys: dict[str, str]):
+        self.fingerprints = {node: key_fingerprint(_load_ak(pem)) for node, pem in keys.items()}
+
+    @classmethod
+    def load(cls, path: Path) -> AttestationKeyRegistry:
+        return cls(json.loads(Path(path).read_text()))
+
+    def check(self, node_id: str, fingerprint: str) -> None:
+        if node_id not in self.fingerprints:
+            raise AttestationError("REJECTED_NODE_UNKNOWN", "no attestation key is registered")
+        if self.fingerprints[node_id] != fingerprint:
+            raise AttestationError(
+                "REJECTED_AK_UNKNOWN", "the quote was not signed by this node's registered TPM key"
+            )
+
+
+def key_fingerprint(key: rsa.RSAPublicKey) -> str:
+    der = key.public_bytes(
+        serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo
+    )
+    return hashlib.sha256(der).hexdigest()
+
+
 def pcr_digest(pcr_bin: bytes) -> str:
     return hashlib.sha256(pcr_bin).hexdigest()
 
@@ -269,13 +300,10 @@ def verify_quote(
             extra={"mismatches": mismatches},
         )
 
-    fingerprint = hashlib.sha256(
-        ak.public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
-    ).hexdigest()
     return {
         "pcr_digest": computed.hex(),
         "pcrs": pcrs,
-        "ak_fingerprint": fingerprint,
+        "ak_fingerprint": key_fingerprint(ak),
     }
 
 

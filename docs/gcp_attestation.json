@@ -1,0 +1,79 @@
+{
+  "genuine boot, node-1": {
+    "outcome": "ISSUED",
+    "elapsed_ms": 2289
+  },
+  "genuine boot, node-2": {
+    "outcome": "ISSUED",
+    "elapsed_ms": 1936
+  },
+  "timings_ms": {
+    "enrollments": 20,
+    "quote_ms": {
+      "p50": 258.0,
+      "p95": 306.5
+    },
+    "quote_verify_ms": {
+      "p50": 0.4,
+      "p95": 0.5
+    },
+    "csr_sign_ms": {
+      "p50": 16.2,
+      "p95": 25.1
+    },
+    "enroll_ms": {
+      "p50": 39.4,
+      "p95": 51.2
+    },
+    "total_ms": {
+      "p50": 2227.6,
+      "p95": 3964.2
+    }
+  },
+  "node-2 asks for node-1's certificate": {
+    "outcome": "REJECTED_AK_UNKNOWN"
+  },
+  "software TPM replays the boot log, key not checked": {
+    "outcome": "ISSUED",
+    "pcrs_equal": true
+  },
+  "software TPM replays the boot log, key checked": {
+    "outcome": "REJECTED_AK_UNKNOWN",
+    "pcrs_equal": true
+  },
+  "ordinary reboot": {
+    "outcome": "ISSUED"
+  },
+  "Secure Boot turned off": {
+    "outcome": "REJECTED_PCR_MISMATCH",
+    "changed_pcrs": [
+      1,
+      4,
+      7
+    ]
+  },
+  "Secure Boot off, 2 bytes of the boot loader changed": {
+    "outcome": "REJECTED_PCR_MISMATCH",
+    "changed_pcrs": [
+      1,
+      4,
+      7
+    ]
+  },
+  "PCRs changed by the boot loader edit alone": [
+    4
+  ],
+  "both changes undone": {
+    "outcome": "ISSUED"
+  },
+  "node-1 after revocation": {
+    "outcome": "REJECTED_REVOKED"
+  },
+  "expected_pcrs": {
+    "0": "d0c70a9310cd0b55767084333022ce53f42befbb69c059ee6c0a32766f160783",
+    "1": "c177f2abd9aabcbf24ccc2ccd1c27e08d2c66f41433de6df32da202bd34c96ce",
+    "4": "c9286319e2a3c818f0067ae950e032f2eb586f0ac20f6be91ba316e48ce3d5bb",
+    "7": "a11c5239a222bb78072c2c73caa691bb9a0f118de2d95cdce1fce06711e4d3ed"
+  },
+  "setup": "Google Cloud e2-small, Ubuntu 24.04 (v20261222), Secure Boot and vTPM"
+}
