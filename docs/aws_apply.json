@@ -1,0 +1,20 @@
+{
+  "ca": {
+    "type": "t3.small",
+    "running": true,
+    "metadata_needs_token": true,
+    "disk_encrypted": true,
+    "ports_closed_from_outside": true
+  },
+  "node": {
+    "type": "t3.micro",
+    "running": true,
+    "metadata_needs_token": true,
+    "disk_encrypted": true,
+    "ports_closed_from_outside": true,
+    "first_boot_finished": true,
+    "tpm_service_active": true,
+    "enrollment_asked_for_control_plane": true,
+    "enrollment_outcome": "CONTROL_PLANE_UNREACHABLE detail=<urlopen error [Errno -2] Name or service not known>"
+  }
+}

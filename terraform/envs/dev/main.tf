@@ -20,8 +20,8 @@ variable "ssh_cidr" {
 
 variable "ami_id" {
   type        = string
-  description = "Ubuntu 24.04 AMI. Placeholder is intentional: this env is plan-only."
-  default     = "ami-00000000000000000"
+  description = "Machine image. Empty means the current Ubuntu 24.04 image from Canonical."
+  default     = ""
 }
 
 variable "control_plane_url" {
@@ -34,16 +34,24 @@ variable "ca_url" {
   default = "https://ca.trustfleet.internal:8443"
 }
 
-# Plan-only env. Credentials are deliberately non-functional placeholders so
-# `terraform plan` proves the graph is valid without touching any AWS account.
+variable "ca_bundle_pem" {
+  type        = string
+  description = "Root certificate the node uses to check the control plane. A node can't enroll without it."
+  default     = ""
+}
+
+# Credentials come from the environment, for example AWS_PROFILE.
 provider "aws" {
-  region                      = var.region
-  access_key                  = "mock-access-key"
-  secret_key                  = "mock-secret-key"
-  skip_credentials_validation = true
-  skip_requesting_account_id  = true
-  skip_metadata_api_check     = true
-  skip_region_validation      = true
+  region = var.region
+}
+
+data "aws_ssm_parameter" "ubuntu" {
+  count = var.ami_id == "" ? 1 : 0
+  name  = "/aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id"
+}
+
+locals {
+  ami_id = var.ami_id != "" ? var.ami_id : nonsensitive(data.aws_ssm_parameter.ubuntu[0].value)
 }
 
 module "network" {
@@ -58,7 +66,7 @@ module "ca_host" {
   vpc_id        = module.network.vpc_id
   vpc_cidr      = "10.42.0.0/16"
   ssh_cidr      = var.ssh_cidr
-  ami_id        = var.ami_id
+  ami_id        = local.ami_id
   name          = "trustfleet-dev-ca"
   instance_type = "t3.small"
 }
@@ -68,11 +76,12 @@ module "node" {
   name               = "trustfleet-dev-node-01"
   subnet_id          = module.network.subnet_ids[1]
   security_group_ids = [module.network.sg_ids.fleet]
-  ami_id             = var.ami_id
+  ami_id             = local.ami_id
   control_plane_url  = var.control_plane_url
   ca_url             = var.ca_url
   node_role          = "worker"
   expected_pcrs      = jsondecode(file("${path.root}/../../../docs/golden_pcrs.json"))
+  ca_bundle_pem      = var.ca_bundle_pem
   enroll_script      = file("${path.root}/../../../node_bootstrap/enroll.py")
 }
 
@@ -90,4 +99,8 @@ output "node_user_data_contains_control_plane" {
 
 output "ca_endpoint" {
   value = module.ca_host.ca_endpoint
+}
+
+output "instance_ids" {
+  value = { ca = module.ca_host.instance_id, node = module.node.instance_id }
 }

@@ -146,7 +146,7 @@ resource "aws_instance" "this" {
   subnet_id                   = var.subnet_id
   vpc_security_group_ids      = var.security_group_ids
   iam_instance_profile        = aws_iam_instance_profile.node.name
-  user_data                   = local.user_data
+  user_data_base64            = base64gzip(local.user_data) # AWS allows 16 KB; cloud-init unpacks it
   user_data_replace_on_change = true
   monitoring                  = true
 
@@ -184,4 +184,8 @@ output "imds_tokens_required" {
 
 output "root_volume_encrypted" {
   value = aws_instance.this.root_block_device[0].encrypted
+}
+
+output "user_data_bytes" {
+  value = floor(length(aws_instance.this.user_data_base64) * 3 / 4)
 }

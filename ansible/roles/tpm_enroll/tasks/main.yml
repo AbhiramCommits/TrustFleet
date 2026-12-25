@@ -52,6 +52,23 @@
     group: root
     mode: "0600"
 
+- name: Let Ubuntu's AppArmor profile for swtpm use the state folder
+  ansible.builtin.copy:
+    dest: /etc/apparmor.d/local/usr.bin.swtpm
+    content: |
+      /var/lib/trustfleet/tpm/ r,
+      /var/lib/trustfleet/tpm/** rwk,
+    owner: root
+    group: root
+    mode: "0644"
+  when: ansible_os_family == "Debian"
+  register: tpm_enroll_apparmor
+
+- name: Reload the AppArmor profile for swtpm
+  ansible.builtin.shell: aa-enabled --quiet && apparmor_parser -r /etc/apparmor.d/usr.bin.swtpm || true
+  when: tpm_enroll_apparmor is changed
+  changed_when: true
+
 - name: Install the software TPM unit
   ansible.builtin.template:
     src: swtpm-trustfleet.service.j2
