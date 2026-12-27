@@ -9,14 +9,14 @@ rustc: rustc 1.99.1 (58cf8f9c3 2026-10-13)
 .venv/bin/ruff check control_plane bench tests node_bootstrap scripts
 All checks passed!
 .venv/bin/ansible-lint ansible/site.yml
-WARNING: PATH altered to include /Users/abhiramkasireddi/TrustFleet/.venv/bin, /Users/abhiramkasireddi/TrustFleet/.venv/bin :: This is usually a sign of broken local setup, which can cause unexpected behaviors.
+WARNING: PATH altered to include .venv/bin, .venv/bin :: This is usually a sign of broken local setup, which can cause unexpected behaviors.
 
 [32mPassed[0m: 0 failure(s), 0 warning(s) on 6 files. Profile 'production' was required, and it passed.
 [33mA new release of ansible-lint is available: [33m24.12.2[0m → [32m[34m]8;;https://github.com/ansible/ansible-lint/releases/tag/v26.10.1\26.10.1]8;;\[0m[/][0m Upgrade by running: [34mpip install --upgrade ansible-lint[0m[0m
 terraform fmt -check -recursive terraform
 /Library/Developer/CommandLineTools/usr/bin/make ks-validate
 .venv/bin/python scripts/render_kickstart.py
-/Users/abhiramkasireddi/TrustFleet/runtime/onprem/kickstart-validation.ks
+runtime/onprem/kickstart-validation.ks
 .venv/bin/ksvalidator -v F40 runtime/onprem/kickstart-validation.ks
 
 Checking kickstart file runtime/onprem/kickstart-validation.ks
@@ -29,7 +29,7 @@ mkdir -p reports
 .venv/bin/pytest -m "not integration" --cov=control_plane --cov-report=term-missing --cov-report=xml:coverage.xml --junitxml=reports/junit.xml
 ============================= test session starts ==============================
 platform darwin -- Python 3.11.14, pytest-8.3.4, pluggy-1.7.0
-rootdir: /Users/abhiramkasireddi/TrustFleet
+rootdir: .
 configfile: pyproject.toml
 testpaths: tests
 plugins: cov-6.0.0, anyio-4.15.1, platformdirs-4.13.5
@@ -45,11 +45,11 @@ tests/test_smoke.py .                                                    [100%]
 
 =============================== warnings summary ===============================
 .venv/lib/python3.11/site-packages/starlette/testclient.py:40
-  /Users/abhiramkasireddi/TrustFleet/.venv/lib/python3.11/site-packages/starlette/testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+  .venv/lib/python3.11/site-packages/starlette/testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
     _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
---- generated xml file: /Users/abhiramkasireddi/TrustFleet/reports/junit.xml ---
+--- generated xml file: reports/junit.xml ---
 
 --------- coverage: platform darwin, python 3.11.14-final-0 ----------
 Name                           Stmts   Miss  Cover   Missing
@@ -2867,7 +2867,7 @@ E2E_LIFECYCLE PASS
 ...
 =============================== warnings summary ===============================
 .venv/lib/python3.11/site-packages/starlette/testclient.py:40
-  /Users/abhiramkasireddi/TrustFleet/.venv/lib/python3.11/site-packages/starlette/testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+  .venv/lib/python3.11/site-packages/starlette/testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
     _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
@@ -2891,7 +2891,7 @@ STAGE e2e PASS 34.16s
    throughput 1.074/s, total p50 814.643ms p95 1324.405ms
 == concurrency 10: 50 enrollments
    throughput 3.257/s, total p50 2531.34ms p95 3794.469ms
-wrote /Users/abhiramkasireddi/TrustFleet/bench/results.json
+wrote bench/results.json
 .venv/bin/python bench/collect_metrics.py
 {
   "generated_at": "2026-10-19T21:18:24.263521+00:00",
@@ -2966,7 +2966,7 @@ wrote /Users/abhiramkasireddi/TrustFleet/bench/results.json
   }
 }
 .venv/bin/python bench/report.py
-/Users/abhiramkasireddi/TrustFleet/docs/RESULTS.md
+docs/RESULTS.md
 STAGE bench PASS 91.81s
 
 CI RESULT: PASS

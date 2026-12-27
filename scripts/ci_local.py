@@ -45,6 +45,7 @@ def main() -> int:
 
     def emit(line: str) -> None:
         print(line, flush=True)
+        line = line.replace(f"{REPO}/", "").replace(str(REPO), ".")
         log.write(line + "\n")
         log.flush()
 
