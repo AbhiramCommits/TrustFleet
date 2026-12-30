@@ -5,7 +5,7 @@ All commands are run from the repository root unless stated otherwise.
 ## Prerequisites
 
 - Docker Engine/Desktop with compose v2 (`docker compose version`).
-- Terraform >= 1.7 (this build used 1.16.5).
+- Terraform >= 1.7 (I used 1.16.5).
 - Python 3.11 with venv, Rust stable, GNU Make.
 - No AWS credentials are needed for `make tf`. `scripts/aws_up.sh` creates the dev environment in a real account
 
@@ -152,4 +152,4 @@ curl -s http://localhost:8000/v1/crl | openssl crl -noout -text | head
 | `REJECTED_NONCE_*` | Clock skew or a duplicate enrollment; request a fresh nonce |
 | EAP `FAILURE` with a valid cert | Check `docker logs trustfleet-radius-1` for CRL/trust errors and that `/pki/ca` is readable |
 | Dashboard redirects to Keycloak but login loops | Keycloak cookie/hostname issue; the automated flow in `scripts/sso_flow.py` documents the localhost Secure-cookie workaround |
-| `terraform apply` hangs on Docker provider | This build pins `kreuzwerker/docker` 3.8.0 and builds node images with `docker build` outside Terraform; do not add `docker_image` build resources |
+| `terraform apply` hangs on Docker provider | I pin `kreuzwerker/docker` 3.8.0 and build the node images with `docker build` outside Terraform; do not add `docker_image` build resources |

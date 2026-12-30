@@ -24,7 +24,7 @@ def main() -> int:
     lines.append("")
     lines.append(f"Generated: `{results.get('generated_at', 'unknown')}`")
     lines.append("")
-    lines.append("Every number below was produced by a command in this build. No estimates.")
+    lines.append("Every number below comes from my own runs on the host listed here. None are estimates.")
     lines.append("")
     lines.append("## Environment")
     lines.append("")
@@ -134,7 +134,7 @@ def main() -> int:
     lines.append("")
     lines.append(
         "- All enrollments, TPM quotes, CA signatures, EAP-TLS handshakes, and OIDC "
-        "logins ran against real containers in this build."
+        "logins ran against real containers in my runs."
     )
     lines.append(
         "- Concurrency 10 has lower throughput than concurrency 1 on this host because "
